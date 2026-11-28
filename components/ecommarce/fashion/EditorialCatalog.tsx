@@ -14,7 +14,7 @@ const SORTS = [
 
 type Data = StorefrontCatalogData;
 
-function FilterForm({ data, idPrefix }: { data: Data; idPrefix: string }) {
+function FilterForm({ data, idPrefix, inDrawer = false }: { data: Data; idPrefix: string; inDrawer?: boolean }) {
   const { filters, facets } = data;
   return <Form action="/ecommerce/products" className="aabru-filters">
     <input type="hidden" name="sort" value={filters.sort} />
@@ -59,7 +59,7 @@ function FilterForm({ data, idPrefix }: { data: Data; idPrefix: string }) {
     </fieldset>
     <div className="aabru-filter-actions">
       <button type="submit" className="aabru-btn aabru-btn-primary">Apply filters</button>
-      <CatalogFilterClose asChild><Link className="aabru-btn aabru-btn-ghost" href="/ecommerce/products">Clear all</Link></CatalogFilterClose>
+      {inDrawer ? <CatalogFilterClose asChild><Link className="aabru-btn aabru-btn-ghost" href="/ecommerce/products">Clear all</Link></CatalogFilterClose> : <Link className="aabru-btn aabru-btn-ghost" href="/ecommerce/products">Clear all</Link>}
     </div>
   </Form>;
 }
@@ -114,7 +114,7 @@ export function EditorialCatalog({ data }: { data: Data }) {
 
       <section aria-label="Products">
         <div className="aabru-toolbar">
-          <CatalogFilterDrawer><FilterForm data={data} idPrefix="drawer" /></CatalogFilterDrawer>
+          <CatalogFilterDrawer><FilterForm data={data} idPrefix="drawer" inDrawer /></CatalogFilterDrawer>
           <span className="aabru-toolbar-count">{pagination.total ? `Showing ${from}–${to} of ${pagination.total}` : "No products"}</span>
           <CatalogSortSelect value={filters.sort} options={sortOptions} />
         </div>

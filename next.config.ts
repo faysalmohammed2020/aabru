@@ -21,6 +21,7 @@ const nextConfig: NextConfig = {
     // Avoid the persistent cache database compaction failure during builds.
     // Development still uses its own filesystem cache.
     turbopackFileSystemCacheForBuild: false,
+    agentUpgrade: "security",
   },
   productionBrowserSourceMaps: false,
   turbopack: {
