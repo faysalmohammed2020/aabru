@@ -111,6 +111,7 @@
     "test:specifications": "tsx --test tests/product-specifications.test.mjs",
     "verify:universal-phase9": "npm run verify:universal-phase8 && npm run test:universal-phase9",
     "seed:boed": "tsx scripts/seed-boed.ts",
+    "seed:aabru": "tsx prisma/aabru-seed.ts",
     "test:boed": "npm run test:centro",
     "seed:centro": "tsx scripts/seed-centro.ts",
     "seed:centro-stock": "tsx scripts/publish-centro-stock.ts",

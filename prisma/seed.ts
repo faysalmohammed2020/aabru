@@ -1,10 +1,10 @@
 import { seedAdmin } from "./admin-seed";
-import { seedCentro } from "./centro-seed";
+import { seedAabru } from "./aabru-seed";
 
-// Seed the requested admins and the Centro image catalog.
+// Seed the requested admins and the Aabru catalog (products, reviews, banners).
 async function main() {
   await seedAdmin({ ifMissing: process.argv.includes("--if-missing") });
-  await seedCentro({ apply: true });
+  await seedAabru({ apply: true });
 }
 
 main().catch(error => {
