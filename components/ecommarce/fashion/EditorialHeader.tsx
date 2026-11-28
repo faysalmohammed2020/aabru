@@ -104,7 +104,7 @@ export function EditorialHeader({ highlights, categories, contactNumber, siteTit
         <button className="aabru-icon-btn aabru-mobile-only" type="button" aria-label="Open navigation" aria-expanded={mobileOpen} onClick={() => { setMobileOpen(true); setSearchOpen(false); }}><Menu size={22} /></button>
 
         <Link href="/" className="aabru-logo" aria-label={`${siteTitle} home`} onClick={close}>
-          <img src="/aabru/logo.png" alt={siteTitle} width="132" height="44" />
+          <img src="/aabru/logo-web.png" alt={siteTitle} width="132" height="44" />
         </Link>
 
         <nav className="aabru-nav" aria-label="Main navigation">
@@ -186,7 +186,7 @@ export function EditorialHeader({ highlights, categories, contactNumber, siteTit
       <button type="button" className="aabru-drawer-backdrop" tabIndex={-1} aria-label="Close navigation" onClick={close} />
       <nav className="aabru-drawer-panel" aria-label="Mobile navigation">
         <div className="aabru-drawer-head">
-          <img src="/aabru/logo.png" alt={siteTitle} width="110" height="36" />
+          <img src="/aabru/logo-web.png" alt={siteTitle} width="110" height="36" />
           <button type="button" className="aabru-icon-btn" aria-label="Close navigation" onClick={close}><X size={22} /></button>
         </div>
         <Form action="/ecommerce/products" className="aabru-drawer-search" onSubmit={close}>

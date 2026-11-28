@@ -68,7 +68,7 @@ function AboutSection() {
   return <section className="aabru-section aabru-about" id="about" aria-labelledby="aabru-about-title">
     <div className="aabru-container aabru-about-inner">
       <div className="aabru-about-visual" data-reveal="" aria-hidden="true">
-        <div className="aabru-about-arch"><img src="/aabru/logo.png" alt="" /></div>
+        <div className="aabru-about-arch"><img src="/aabru/logo-web.png" alt="" /></div>
         <div className="aabru-about-stat"><strong>Since day one</strong><span>Dressing families with grace</span></div>
       </div>
       <div className="aabru-about-copy" data-reveal="100">

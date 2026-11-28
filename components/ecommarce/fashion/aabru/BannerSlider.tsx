@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, ArrowRight } from "lucide-react";
 import type { AabruBanner } from "@/lib/aabru-home";
+import { ResponsivePicture } from "./ResponsivePicture";
 
 type Variant = "hero" | "strip";
 
@@ -48,10 +49,7 @@ export function BannerSlider({ banners, variant, interval = 5500 }: { banners: A
       {banners.map((banner, position) => {
         const hasCopy = Boolean(banner.subtitle || banner.description || banner.buttonText);
         const content = <>
-          <picture>
-            {banner.mobileImage ? <source media="(max-width: 767px)" srcSet={banner.mobileImage} /> : null}
-            <img src={banner.image} alt={banner.title} loading={position === 0 ? "eager" : "lazy"} fetchPriority={position === 0 && variant === "hero" ? "high" : undefined} />
-          </picture>
+          <ResponsivePicture src={banner.image} mobileSrc={banner.mobileImage} alt={banner.title} priority={position === 0 && variant === "hero"} />
           {hasCopy ? <div className="aabru-slide-copy">
             {banner.subtitle ? <span className="aabru-eyebrow aabru-eyebrow-light">{banner.subtitle}</span> : null}
             <h2>{banner.title}</h2>

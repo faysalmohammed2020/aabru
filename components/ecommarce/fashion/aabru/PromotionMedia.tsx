@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { bannerMediaKind, type AabruBanner } from "@/lib/aabru-home";
+import { ResponsivePicture } from "./ResponsivePicture";
 
 /** PROMOTION banner: renders an image, a self-hosted video, or a YouTube/Vimeo embed. */
 export function PromotionMedia({ banner }: { banner: AabruBanner }) {
@@ -11,7 +12,7 @@ export function PromotionMedia({ banner }: { banner: AabruBanner }) {
       <div className="aabru-promo-media">
         {media.kind === "video" ? <video src={banner.image} poster={poster} autoPlay muted loop playsInline preload="metadata" aria-label={banner.title} />
           : media.kind === "embed" ? <iframe src={media.src} title={banner.title} loading="lazy" allow="autoplay; encrypted-media; picture-in-picture" allowFullScreen />
-          : <picture>{banner.mobileImage ? <source media="(max-width: 767px)" srcSet={banner.mobileImage} /> : null}<img src={banner.image} alt={banner.title} loading="lazy" /></picture>}
+          : <ResponsivePicture src={banner.image} mobileSrc={banner.mobileImage} alt={banner.title} />}
       </div>
       <div className="aabru-promo-copy">
         <span className="aabru-eyebrow aabru-eyebrow-light">{banner.subtitle || "Limited time"}</span>

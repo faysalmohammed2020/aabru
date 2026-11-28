@@ -110,10 +110,8 @@
     "test:universal-phase9": "tsx --test tests/universal-ecommerce-phase9.test.mjs tests/legacy-tech-demo-cleanup.test.mjs",
     "test:specifications": "tsx --test tests/product-specifications.test.mjs",
     "verify:universal-phase9": "npm run verify:universal-phase8 && npm run test:universal-phase9",
-    "seed:boed": "tsx scripts/seed-boed.ts",
     "seed:aabru": "tsx prisma/aabru-seed.ts",
     "test:boed": "npm run test:centro",
-    "seed:centro": "tsx scripts/seed-centro.ts",
     "seed:centro-stock": "tsx scripts/publish-centro-stock.ts",
     "test:centro": "node --import tsx --test tests/centro-catalog.test.mjs tests/centro-seed.test.mjs tests/boed-categories.test.mjs",
     "seed:admin": "tsx scripts/seed-admin.ts"
@@ -181,7 +179,7 @@
     "next-auth": "^4.24.15",
     "next-intl": "^4.14.5",
     "next-themes": "^0.4.4",
-    "nodemailer": "^10.0.13",
+    "nodemailer": "^10.6.1",
     "pdf-lib": "^1.17.1",
     "pdfjs-dist": "^4.8.69",
     "pusher": "^5.3.4",
@@ -241,10 +239,12 @@
   "overrides": {
     "braces": "npm:@dieub/braces-depth-guard@3.0.3-pn.0",
     "@prisma/config": {
-      "deepmerge-ts": "8.0.0"
+      "deepmerge-ts": "8.0.0",
+      "effect": "3.22.5"
     },
     "next-auth": {
-      "uuid": "14.0.0"
+      "uuid": "14.0.0",
+      "nodemailer": "$nodemailer"
     }
   }
 }

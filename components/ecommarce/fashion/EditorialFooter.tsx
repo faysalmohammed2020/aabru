@@ -39,7 +39,7 @@ export function EditorialFooter({ socials, categories, siteTitle = "Aabru", cont
     <div className="aabru-footer-stage">
     <div className="aabru-container aabru-footer-main">
       <section className="aabru-footer-brand">
-        <img src="/aabru/logo.png" alt={siteTitle} width="150" height="50" />
+        <img src="/aabru/logo-web.png" alt={siteTitle} width="150" height="50" />
         <p>{description || "Modern Islamic fashion crafted with modesty, comfort and grace — panjabi, jubba, thobe, borka and abaya for every day and every celebration."}</p>
         <ul className="aabru-footer-contact">
           {address ? <li><MapPin size={16} aria-hidden="true" /> {address}</li> : null}

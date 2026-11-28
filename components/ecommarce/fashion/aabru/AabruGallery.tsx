@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, Expand, X } from "lucide-react";
 
@@ -7,6 +8,8 @@ import { ChevronLeft, ChevronRight, Expand, X } from "lucide-react";
  * Product gallery: scrolling thumbnail rail on the left + large stage with hover zoom on desktop,
  * swipeable scroll-snap carousel on touch screens, and a fullscreen lightbox.
  */
+const isRemote = (src: string) => !src.startsWith("/") || src.startsWith("//");
+
 export function AabruGallery({ images, name, badge }: { images: string[]; name: string; badge?: React.ReactNode }) {
   const [index, setIndex] = useState(0);
   const [lightbox, setLightbox] = useState(false);
@@ -62,7 +65,7 @@ export function AabruGallery({ images, name, badge }: { images: string[]; name: 
 
     {count > 1 ? <div className="aabru-gallery-thumbs" ref={thumbsRef} role="tablist" aria-label="Product images">
       {images.map((image, i) => <button key={image} type="button" role="tab" aria-selected={i === index} aria-label={`Show image ${i + 1} of ${count}`} onClick={() => go(i)}>
-        <img src={image} alt="" loading={i < 5 ? "eager" : "lazy"} decoding="async" />
+        <Image src={image} alt="" fill sizes="96px" unoptimized={isRemote(image)} />
       </button>)}
     </div> : null}
 
@@ -83,7 +86,7 @@ export function AabruGallery({ images, name, badge }: { images: string[]; name: 
             event.currentTarget.style.setProperty("--zy", `${((event.clientY - box.top) / box.height) * 100}%`);
           }}
         >
-          <img src={image} alt={`${name}, view ${i + 1}`} loading={i === 0 ? "eager" : "lazy"} fetchPriority={i === 0 ? "high" : "auto"} decoding="async" />
+          <Image src={image} alt={`${name}, view ${i + 1}`} fill sizes="(max-width: 1023px) 100vw, 50vw" preload={i === 0} loading={i === 0 ? "eager" : "lazy"} unoptimized={isRemote(image)} />
         </button>)}
       </div>
       {badge ? <div className="aabru-gallery-badges">{badge}</div> : null}
