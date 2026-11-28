@@ -2,13 +2,9 @@
 
 import Link from "next/link";
 import Image from "next/image";
-import { useState } from "react";
-import { useRouter } from "next/navigation";
-import { Heart, Star, Eye } from "lucide-react";
-import { toast } from "sonner";
-import { useSession } from "@/lib/auth-client";
-import { useWishlist } from "@/components/ecommarce/WishlistContext";
+import { Heart, Star } from "lucide-react";
 import { useStorefrontSettings } from "@/providers/storefront-settings-provider";
+import { useWishlistToggle } from "./useWishlistToggle";
 
 export type AabruCardProduct = {
   id: number | string;
@@ -28,29 +24,14 @@ export type AabruCardProduct = {
 const isRemote = (src: string) => !src.startsWith("/") || src.startsWith("//");
 
 export function AabruProductCard({ product, badge, priority = false }: { product: AabruCardProduct; badge?: string; priority?: boolean }) {
-  const { isInWishlist, addToWishlist, removeFromWishlist } = useWishlist();
   const { formatCurrency } = useStorefrontSettings();
-  const { status } = useSession();
-  const router = useRouter();
-  const [saving, setSaving] = useState(false);
-  const liked = isInWishlist(product.id);
   const href = product.href || `/ecommerce/products/${product.slug || product.id}`;
   const discount = product.originalPrice && product.originalPrice > product.price ? Math.round(((product.originalPrice - product.price) / product.originalPrice) * 100) : 0;
   const soldOut = product.stock === 0;
   const image = product.image || "/placeholder.svg";
   const hover = product.images?.find(src => src && src !== product.image);
 
-  const toggleWishlist = async () => {
-    if (status !== "authenticated") { router.push(`/signin?callbackUrl=${encodeURIComponent(href)}`); return; }
-    if (saving) return;
-    setSaving(true);
-    try {
-      const response = await fetch(liked ? `/api/wishlist?productId=${product.id}` : "/api/wishlist", liked ? { method: "DELETE" } : { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ productId: product.id }) });
-      if (!response.ok) throw new Error();
-      if (liked) removeFromWishlist(product.id); else { addToWishlist(product.id); toast.success("Saved to your wishlist"); }
-    } catch { toast.error("Unable to update your wishlist. Please try again."); }
-    finally { setSaving(false); }
-  };
+  const { liked, busy, toggle: toggleWishlist } = useWishlistToggle(product.id, href);
 
   return <article className="aabru-card" data-soldout={soldOut}>
     <div className="aabru-card-media">
@@ -62,10 +43,9 @@ export function AabruProductCard({ product, badge, priority = false }: { product
         {soldOut ? <span className="aabru-chip aabru-chip-dark">Sold out</span> : discount ? <span className="aabru-chip aabru-chip-brand">-{discount}%</span> : null}
         {badge && !soldOut ? <span className="aabru-chip">{badge}</span> : null}
       </div>
-      <button type="button" className="aabru-card-fav" data-active={liked} disabled={saving || status === "loading"} aria-label={liked ? "Remove from wishlist" : "Save to wishlist"} aria-pressed={liked} onClick={() => void toggleWishlist()}>
+      <button type="button" className="aabru-card-fav" data-active={liked} disabled={busy} aria-label={liked ? "Remove from wishlist" : "Save to wishlist"} aria-pressed={liked} onClick={() => void toggleWishlist()}>
         <Heart size={17} fill={liked ? "currentColor" : "none"} />
       </button>
-      <Link className="aabru-card-cta" href={href}><Eye size={15} aria-hidden="true" /> Quick view</Link>
     </div>
     <div className="aabru-card-body">
       <Link className="aabru-card-name" href={href}>{product.name}</Link>

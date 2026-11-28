@@ -1,4 +1,5 @@
-import { EditorialPurchase } from "@/components/ecommarce/fashion/EditorialPurchase";
+import { AabruProductDetail } from "@/components/ecommarce/fashion/aabru/AabruProductDetail";
+import { AabruVoices } from "@/components/ecommarce/fashion/aabru/AabruVoices";
 import { CrossCategoryTopSellers } from "@/components/ecommarce/fashion/CrossCategoryTopSellers";
 import ServerRichText from "@/components/ecommarce/product-detail/ServerRichText";
 import { cache, Suspense } from "react";
@@ -151,12 +152,30 @@ export default async function ProductPage({ params }: ProductPageProps) {
   if (product.type === "PHYSICAL") return <main>
     <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(productJsonLd) }} />
     <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(breadcrumbJsonLd) }} />
-    <EditorialPurchase product={purchaseProduct} category={product.category.name} description={<ServerRichText content={product.description || product.shortDesc || ""} />} />
-    <div className="editorial-product-information">
-      <ProductDetailTabs productId={product.id} description={product.description || product.shortDesc || ""} descriptionContent={<ServerRichText content={product.description || product.shortDesc || ""} />} attributes={product.attributes} variantOptions={product.variantOptions} specificationGroups={product.specificationGroups} information={productInformation} reviewCount={product.ratingCount} />
-      <section className="border-t border-stone-200 py-8"><ProductQuestions productId={product.id} /></section>
-    </div>
-    <Suspense fallback={<LoadingSurface trackProgress={false}><div className="editorial-recommendations"><ProductGridSkeleton count={4} /></div></LoadingSurface>}><EditorialRelatedProducts product={product} /></Suspense>
+    <AabruProductDetail
+      product={purchaseProduct}
+      productHref={productHref}
+      category={{ name: product.category.name, href: `/ecommerce/collections/${encodeURIComponent(product.category.slug)}` }}
+      styleCode={product.model}
+      shortDescription={product.shortDesc}
+      soldCount={product.soldCount}
+      contactNumber={settings.contactNumber}
+      description={<ServerRichText content={product.description || product.shortDesc || ""} />}
+      specifications={[
+        ...(product.brand ? [{ label: t("information.brand"), value: product.brand.name }] : []),
+        ...product.attributes.map(item => ({ label: item.attribute.name, value: item.value })),
+        ...product.specificationGroups.flatMap(group => group.items.filter(item => item.value.trim()).map(item => ({ label: item.label, value: item.value }))),
+        ...(product.warranty ? [{ label: "Exchange", value: product.warranty }] : []),
+        ...(product.sku ? [{ label: "SKU", value: product.sku }] : []),
+      ]}
+    />
+    <section id="reviews" className="aabru-section aabru-pdp-voices" aria-labelledby="pdp-voices-title">
+      <div className="aabru-container">
+        <div className="aabru-section-head"><div><span className="aabru-eyebrow">Customer voices</span><h2 id="pdp-voices-title">Reviews &amp; questions</h2></div></div>
+        <AabruVoices productId={product.id} />
+      </div>
+    </section>
+    <Suspense fallback={<LoadingSurface trackProgress={false}><div className="aabru-container aabru-section"><ProductGridSkeleton count={5} /></div></LoadingSurface>}><EditorialRelatedProducts product={product} /></Suspense>
     <Suspense fallback={null}><CrossCategoryTopSellers productId={product.id} categoryId={product.category.id} /></Suspense>
   </main>;
 

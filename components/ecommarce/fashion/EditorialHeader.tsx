@@ -2,8 +2,8 @@
 
 import Link from "next/link";
 import Form from "next/form";
-import { useEffect, useMemo, useState } from "react";
-import { usePathname } from "next/navigation";
+import { Suspense, useEffect, useMemo, useState } from "react";
+import { usePathname, useSearchParams } from "next/navigation";
 import { ChevronDown, ChevronRight, Heart, LogOut, Menu, Package, Phone, Search, ShoppingBag, UserRound, X, ArrowRight } from "lucide-react";
 import type { CentroCategory } from "@/lib/centro-navigation";
 import { useCart } from "@/components/ecommarce/CartContext";
@@ -22,6 +22,13 @@ const ANNOUNCEMENTS = [
 /** Desktop shows this many root categories before folding the rest into "More". */
 const MAX_DESKTOP_CATEGORIES = 6;
 
+/** Reads the query string inside its own Suspense boundary so the header itself stays prerenderable. */
+function QueryWatcher({ onChange }: { onChange: (query: string) => void }) {
+  const query = useSearchParams().toString();
+  useEffect(() => { onChange(query); }, [query, onChange]);
+  return null;
+}
+
 export function EditorialHeader({ highlights, categories, contactNumber, siteTitle = "Aabru", onOpenBag }: { highlights: MenuProduct[]; categories: CentroCategory[]; contactEmail?: string | null; contactNumber?: string | null; siteTitle?: string; onOpenBag: () => void }) {
   const { cartCount } = useCart();
   const { wishlistCount } = useWishlist();
@@ -33,6 +40,7 @@ export function EditorialHeader({ highlights, categories, contactNumber, siteTit
   const [searchOpen, setSearchOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const [announcement, setAnnouncement] = useState(0);
+  const [query, setQuery] = useState("");
 
   const visible = useMemo(() => categories.filter(item => item.showInHeader), [categories]);
   const roots = useMemo(() => visible.filter(item => item.parentId === null || !visible.some(parent => parent.id === item.parentId)), [visible]);
@@ -62,9 +70,27 @@ export function EditorialHeader({ highlights, categories, contactNumber, siteTit
 
   const active = typeof activeId === "number" ? roots.find(item => item.id === activeId) : undefined;
   const activeChildren = active ? childrenOf(active.id) : [];
-  const isCurrent = (href: string) => pathname === href;
+  const params = new URLSearchParams(query);
+  const categoryKey = pathname.startsWith("/ecommerce/collections/")
+    ? decodeURIComponent(pathname.split("/")[3] ?? "")
+    : pathname === "/ecommerce/products" ? params.get("category") : null;
+  // Resolve the current category (by slug or id, at any depth) to the header root it lives under.
+  const currentRootId = useMemo(() => {
+    if (!categoryKey) return null;
+    const rootIds = new Set(roots.map(item => item.id));
+    let node = categories.find(item => item.slug === categoryKey || String(item.id) === categoryKey);
+    for (let depth = 0; node && depth < 10; depth++) {
+      if (rootIds.has(node.id)) return node.id;
+      node = node.parentId === null ? undefined : categories.find(item => item.id === node!.parentId);
+    }
+    return null;
+  }, [categoryKey, categories, roots]);
+  const isNewArrivals = pathname === "/ecommerce/products" && !categoryKey && params.get("sort") === "newest";
+  const isRootCurrent = (id: number) => currentRootId === id;
+  const overflowCurrent = overflow.some(item => isRootCurrent(item.id));
 
   return <div className="aabru-header-group" data-scrolled={scrolled} onKeyDown={event => { if (event.key === "Escape") close(); }}>
+    <Suspense fallback={null}><QueryWatcher onChange={setQuery} /></Suspense>
     <div className="aabru-announcement" role="region" aria-label="Store announcements">
       <div className="aabru-container aabru-announcement-inner">
         <span className="aabru-announcement-side">{contactNumber ? <a href={`tel:${contactNumber.replace(/\s+/g, "")}`}><Phone size={12} aria-hidden="true" /> {contactNumber}</a> : null}</span>
@@ -82,17 +108,17 @@ export function EditorialHeader({ highlights, categories, contactNumber, siteTit
         </Link>
 
         <nav className="aabru-nav" aria-label="Main navigation">
-          <Link className="aabru-nav-link aabru-nav-new" href="/ecommerce/products?sort=newest" aria-current={isCurrent("/ecommerce/products") ? "page" : undefined} onMouseEnter={() => setActiveId(null)} onClick={close}>New Arrivals</Link>
+          <Link className="aabru-nav-link aabru-nav-new" href="/ecommerce/products?sort=newest" aria-current={isNewArrivals ? "page" : undefined} onMouseEnter={() => setActiveId(null)} onClick={close}>New Arrivals</Link>
           {primary.map(category => {
             const hasChildren = childrenOf(category.id).length > 0;
             return <div key={category.id} className="aabru-nav-item" onMouseEnter={() => setActiveId(hasChildren ? category.id : null)}>
-              <Link className="aabru-nav-link" href={collection(category.slug)} aria-current={isCurrent(collection(category.slug)) ? "page" : undefined} aria-expanded={hasChildren ? activeId === category.id : undefined} onFocus={() => setActiveId(hasChildren ? category.id : null)} onClick={close}>
+              <Link className="aabru-nav-link" href={collection(category.slug)} aria-current={isRootCurrent(category.id) ? "page" : undefined} aria-expanded={hasChildren ? activeId === category.id : undefined} onFocus={() => setActiveId(hasChildren ? category.id : null)} onClick={close}>
                 {category.name}{hasChildren ? <ChevronDown size={13} aria-hidden="true" /> : null}
               </Link>
             </div>;
           })}
           {overflow.length ? <div className="aabru-nav-item" onMouseEnter={() => setActiveId("more")}>
-            <button type="button" className="aabru-nav-link" aria-expanded={activeId === "more"} onClick={() => setActiveId(activeId === "more" ? null : "more")}>More <ChevronDown size={13} aria-hidden="true" /></button>
+            <button type="button" className="aabru-nav-link" aria-current={overflowCurrent ? "page" : undefined} aria-expanded={activeId === "more"} onClick={() => setActiveId(activeId === "more" ? null : "more")}>More <ChevronDown size={13} aria-hidden="true" /></button>
           </div> : null}
         </nav>
 

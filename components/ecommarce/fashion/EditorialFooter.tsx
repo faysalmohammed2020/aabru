@@ -36,6 +36,7 @@ export function EditorialFooter({ socials, categories, siteTitle = "Aabru", cont
   return <footer className="aabru-footer">
     <div className="aabru-promises"><div className="aabru-container">{promises.map(item => <div key={item.title}><span><item.icon size={22} aria-hidden="true" /></span><p><strong>{item.title}</strong>{item.text}</p></div>)}</div></div>
 
+    <div className="aabru-footer-stage">
     <div className="aabru-container aabru-footer-main">
       <section className="aabru-footer-brand">
         <img src="/aabru/logo.png" alt={siteTitle} width="150" height="50" />
@@ -64,7 +65,12 @@ export function EditorialFooter({ socials, categories, siteTitle = "Aabru", cont
         <p role="status" aria-live="polite" className="aabru-footer-status">{message}</p>
       </section>
     </div>
-
+    {/* Full-width brand wordmark sitting behind the footer columns; stretched to the exact width via textLength. */}
+    <svg className="aabru-footer-watermark" viewBox="0 0 1000 220" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+      <defs><linearGradient id="aabru-watermark-fill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="currentColor" stopOpacity=".15" /><stop offset="1" stopColor="currentColor" stopOpacity="0" /></linearGradient></defs>
+      <text x="0" y="210" textLength="1000" lengthAdjust="spacingAndGlyphs" fill="url(#aabru-watermark-fill)">aabru</text>
+    </svg>
+    </div>
     <div className="aabru-footer-bottom">
       <div className="aabru-container">
         <span>© {new Date().getFullYear()} {siteTitle}. All rights reserved.</span>

@@ -6,6 +6,7 @@ import { EditorialHeader, type MenuProduct } from "./EditorialHeader";
 import { EditorialFooter } from "./EditorialFooter";
 import "./editorial.css";
 import "./aabru.css";
+import "./aabru-pdp.css";
 import type { CentroCategory } from "@/lib/centro-navigation";
 
 const EditorialBag = dynamic(() => import("./EditorialBag").then(module => module.EditorialBag), { ssr: false });
