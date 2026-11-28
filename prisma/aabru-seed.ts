@@ -923,9 +923,9 @@ async function seedBanners(db: PrismaClient, catalog: CatalogItem[]) {
       buttonText: "Shop men",
       buttonLink: "/ecommerce/collections/men",
       image:
-        "/api/upload/banners/1795864746630-6d0b005f-ChatGPT-Image-Nov-28-2026-05_14_24-PM-3.png",
+        "/api/upload/banners/1795864729007-7e74a544-ChatGPT-Image-Nov-28-2026-05_14_22-PM-1.png",
       mobileImage:
-        "/api/upload/banners/1795864746630-6d0b005f-ChatGPT-Image-Nov-28-2026-05_14_24-PM-3.png",
+        "/api/upload/banners/1795864735206-b658b308-ChatGPT-Image-Nov-28-2026-05_14_22-PM-1.png",
     },
     women && {
       type: "HERO",
@@ -938,7 +938,8 @@ async function seedBanners(db: PrismaClient, catalog: CatalogItem[]) {
       buttonLink: "/ecommerce/collections/women",
       image:
         "/api/upload/banners/1795864757700-c830bcf1-ChatGPT-Image-Nov-28-2026-05_14_23-PM-2.png",
-      mobileImage: women.product.image,
+      mobileImage:
+        "/api/upload/banners/1795864763257-4a2cfd92-ChatGPT-Image-Nov-28-2026-05_14_23-PM-2.png",
     },
     girls && {
       type: "HERO",
@@ -949,9 +950,9 @@ async function seedBanners(db: PrismaClient, catalog: CatalogItem[]) {
       buttonText: "Shop kids",
       buttonLink: "/ecommerce/collections/girls",
       image:
-        "/api/upload/banners/1795864757700-c830bcf1-ChatGPT-Image-Nov-28-2026-05_14_23-PM-2.png",
+        "/api/upload/banners/1795864746630-6d0b005f-ChatGPT-Image-Nov-28-2026-05_14_24-PM-3.png",
       mobileImage:
-        "/api/upload/banners/1795864763257-4a2cfd92-ChatGPT-Image-Nov-28-2026-05_14_23-PM-2.png",
+        "/api/upload/banners/1795864746630-6d0b005f-ChatGPT-Image-Nov-28-2026-05_14_24-PM-3.png",
     },
     women && {
       type: "BANNER1",
