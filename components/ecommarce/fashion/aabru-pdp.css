@@ -196,6 +196,9 @@
 .aabru-voices .aabru-btn:disabled { opacity: .5; cursor: not-allowed; transform: none; box-shadow: none; }
 .aabru-pdp-related { padding-top: 0; }
 .aabru-pdp-pick { min-width: 0; }
+/* Recommendation grids hold 6 items: 6 on phones/tablets (2 or 3 columns), 5 on wide desktop, 4 on small desktop. */
+@media (min-width: 1024px) { .aabru-pdp-six > :nth-child(n + 6) { display: none; } }
+@media (min-width: 1024px) and (max-width: 1279px) { .aabru-pdp-six > :nth-child(5) { display: none; } }
 .aabru-pdp-pick-label { display: block; margin-bottom: 10px; font-size: 10.5px; font-weight: 700; letter-spacing: .18em; text-transform: uppercase; color: var(--a-muted); text-align: center; }
 
 @media (max-width: 1179px) {
@@ -206,10 +209,11 @@
   .aabru-pdp-grid { grid-template-columns: minmax(0, 1fr); gap: 24px; }
   .aabru-pdp-crumbs { padding-block: 12px 14px; }
   .aabru-gallery, .aabru-gallery[data-single="true"] { position: static; width: 100%; min-width: 0; grid-template-columns: minmax(0, 1fr); }
-  .aabru-gallery-thumbs { display: none; }
+  .aabru-gallery { gap: 10px; }
+  .aabru-gallery-thumbs { order: 2; flex-direction: row; max-height: none; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x proximity; }
+  .aabru-gallery-thumbs button { width: 64px; flex: 0 0 64px; }
   .aabru-gallery-stage { max-height: none; margin-inline: calc(-1 * clamp(16px, 3.2vw, 40px)); border-radius: 0; }
   .aabru-gallery-stage > .aabru-gallery-arrow, .aabru-gallery-expand { display: none; }
-  .aabru-gallery-dots { display: flex; }
   .aabru-gallery-count { left: auto; right: 16px; bottom: 12px; }
   .aabru-lightbox-stage { padding: 0 12px; }
   .aabru-lightbox-stage .aabru-gallery-prev { left: 18px; }

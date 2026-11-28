@@ -27,7 +27,7 @@ export const getCategoryTopSellers = compressedCache(async (productId: number, c
     where,
     _max: { soldCount: true },
     orderBy: [{ _max: { soldCount: "desc" } }, { categoryId: "asc" }],
-    take: 5,
+    take: 6,
   });
   const winners = await Promise.all(categories.map(category => prisma.product.findFirst({
     where: { ...where, categoryId: category.categoryId },
@@ -50,4 +50,4 @@ export const getCategoryTopSellers = compressedCache(async (productId: number, c
       originalPrice: pricing.active ? pricing.regularPrice : product.originalPrice === null ? null : Number(product.originalPrice),
     }];
   });
-}, ["storefront-category-top-sellers-v2"], { revalidate: 30, tags: ["storefront-catalog", "products", "categories", "flash-sales", "store-features"] });
+}, ["storefront-category-top-sellers-v3"], { revalidate: 30, tags: ["storefront-catalog", "products", "categories", "flash-sales", "store-features"] });

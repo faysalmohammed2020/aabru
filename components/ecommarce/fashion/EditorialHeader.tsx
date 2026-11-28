@@ -128,7 +128,7 @@ export function EditorialHeader({ highlights, categories, contactNumber, siteTit
           {session?.user ? (
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <button type="button" className="aabru-icon-btn aabru-hide-xs" aria-label="Account menu">
+                <button type="button" className="aabru-icon-btn" aria-label="Account menu">
                   {session.user.image ? <img className="aabru-avatar" src={session.user.image} alt="" /> : <span className="aabru-avatar aabru-avatar-fallback" aria-hidden="true">{session.user.name?.trim().charAt(0).toUpperCase() || <UserRound size={16} />}</span>}
                 </button>
               </DropdownMenuTrigger>
@@ -143,7 +143,7 @@ export function EditorialHeader({ highlights, categories, contactNumber, siteTit
               </DropdownMenuContent>
             </DropdownMenu>
           ) : (
-            <Link href="/signin" className="aabru-icon-btn aabru-hide-xs" aria-label="Login to your account" onClick={close}><UserRound size={20} /></Link>
+            <Link href="/signin" className="aabru-icon-btn" aria-label="Login to your account" onClick={close}><UserRound size={20} /></Link>
           )}
           <button type="button" className="aabru-icon-btn" aria-label={`Shopping bag, ${cartCount} items`} onClick={() => { close(); onOpenBag(); }}><ShoppingBag size={20} />{cartCount ? <span className="aabru-badge">{cartCount}</span> : null}</button>
         </div>

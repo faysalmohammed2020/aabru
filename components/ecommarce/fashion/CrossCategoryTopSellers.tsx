@@ -9,7 +9,7 @@ export async function CrossCategoryTopSellers({ productId, categoryId }: { produ
       <div className="aabru-section-head">
         <div><span className="aabru-eyebrow">Loved across Aabru</span><h2 id="cross-category-products-title">You may also like</h2></div>
       </div>
-      <div className="aabru-product-grid">{products.slice(0, 5).map(product => <div key={product.id} className="aabru-pdp-pick">
+      <div className="aabru-product-grid aabru-pdp-six">{products.slice(0, 6).map(product => <div key={product.id} className="aabru-pdp-pick">
         <span className="aabru-pdp-pick-label">{product.category.name}</span>
         <ProductCard product={product} />
       </div>)}</div>

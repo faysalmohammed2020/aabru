@@ -13,7 +13,7 @@ export default async function EditorialRelatedProducts({ product }: { product: P
         <div><span className="aabru-eyebrow">Complete the look</span><h2 id="related-products-title">More from {product.category.name}</h2></div>
         <Link className="aabru-link" href={`/ecommerce/collections/${product.category.slug}`}>View all <ArrowRight size={15} aria-hidden="true" /></Link>
       </div>
-      <div className="aabru-product-grid">{products.slice(0, 5).map(item => <ProductCard key={item.id} product={item} />)}</div>
+      <div className="aabru-product-grid aabru-pdp-six">{products.slice(0, 6).map(item => <ProductCard key={item.id} product={item} />)}</div>
     </div>
   </section>;
 }

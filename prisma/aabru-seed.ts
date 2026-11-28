@@ -937,7 +937,7 @@ async function seedBanners(db: PrismaClient, catalog: CatalogItem[]) {
       buttonText: "Shop women",
       buttonLink: "/ecommerce/collections/women",
       image:
-        "/api/upload/banners/1795864729007-7e74a544-ChatGPT-Image-Nov-28-2026-05_14_22-PM-1.png",
+        "/api/upload/banners/1795864757700-c830bcf1-ChatGPT-Image-Nov-28-2026-05_14_23-PM-2.png",
       mobileImage: women.product.image,
     },
     girls && {
