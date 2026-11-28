@@ -495,18 +495,18 @@ async function seedBanners(db: PrismaClient, catalog: CatalogItem[]) {
   const byRoot = (root: Root) => catalog.find(item => item.root === root && item.featured) ?? catalog.find(item => item.root === root);
   const men = byRoot("men"), women = byRoot("women"), girls = byRoot("girls"), boys = byRoot("boys");
   const banners = [
-    men && { type: "HERO", position: 1, title: "The Eid Panjabi Edit", subtitle: "New season 2026", description: "Handpicked panjabi and ethnic wear for Jummah, Eid and every celebration.", buttonText: "Shop men", buttonLink: "/ecommerce/collections/men", image: men.product.image },
-    women && { type: "HERO", position: 2, title: "Modesty, beautifully redefined", subtitle: "Women's collection", description: "Kurti, three-piece and gowns in flowing, breathable fabrics.", buttonText: "Shop women", buttonLink: "/ecommerce/collections/women", image: women.product.image },
-    girls && { type: "HERO", position: 3, title: "Little ones, big celebrations", subtitle: "Kids collection", description: "Festive frocks, panjabi and sets for boys and girls.", buttonText: "Shop kids", buttonLink: "/ecommerce/collections/girls", image: girls.product.image },
-    women && { type: "BANNER1", position: 1, title: "Up to 30% off selected styles", subtitle: "Season sale", buttonText: "Shop the sale", buttonLink: "/ecommerce/products?sort=popular", image: (catalog.find(item => item.product.originalPrice && item.root === "women") ?? women).product.image },
-    boys && { type: "BANNER2", position: 1, title: "Winter layers are here", subtitle: "Outerwear", buttonText: "Explore winterwear", buttonLink: "/ecommerce/products?q=jacket", image: (catalog.find(item => item.group.kind === "outer") ?? boys).product.image },
-    men && { type: "PROMOTION", position: 1, title: "Free delivery on orders over ৳3,000", subtitle: "Limited time", description: "Nationwide delivery with easy 7-day exchange.", buttonText: "Start shopping", buttonLink: "/ecommerce/products", image: (catalog.find(item => item.flashSale) ?? men).product.image },
+    men && { type: "HERO", position: 1, title: "The Eid Panjabi Edit", subtitle: "New season 2026", description: "Handpicked panjabi and ethnic wear for Jummah, Eid and every celebration.", buttonText: "Shop men", buttonLink: "/ecommerce/collections/men", image: "/api/upload/banners/1795864729007-7e74a544-ChatGPT-Image-Nov-28-2026-05_14_22-PM-1.png", mobileImage: "/api/upload/banners/1795864735206-b658b308-ChatGPT-Image-Nov-28-2026-05_14_22-PM-1.png" },
+    women && { type: "HERO", position: 2, title: "Modesty, beautifully redefined", subtitle: "Women's collection", description: "Kurti, three-piece and gowns in flowing, breathable fabrics.", buttonText: "Shop women", buttonLink: "/ecommerce/collections/women", image: "/api/upload/banners/1795864746630-6d0b005f-ChatGPT-Image-Nov-28-2026-05_14_24-PM-3.png", mobileImage: women.product.image },
+    girls && { type: "HERO", position: 3, title: "Little ones, big celebrations", subtitle: "Kids collection", description: "Festive frocks, panjabi and sets for boys and girls.", buttonText: "Shop kids", buttonLink: "/ecommerce/collections/girls", image: "/api/upload/banners/1795864757700-c830bcf1-ChatGPT-Image-Nov-28-2026-05_14_23-PM-2.png", mobileImage: "/api/upload/banners/1795864763257-4a2cfd92-ChatGPT-Image-Nov-28-2026-05_14_23-PM-2.png" },
+    women && { type: "BANNER1", position: 1, title: "Up to 30% off selected styles", subtitle: "Season sale", buttonText: "Shop the sale", buttonLink: "/ecommerce/products?sort=popular", image: "/api/upload/banners/1795866125178-12ddcf36-ChatGPT-Image-Nov-28-2026-05_22_57-PM.png", mobileImage: "/api/upload/banners/1795866146586-240416bc-ChatGPT-Image-Nov-28-2026-05_14_28-PM-6.png" },
+    boys && { type: "BANNER2", position: 1, title: "Winter layers are here", subtitle: "Outerwear", buttonText: "Explore winterwear", buttonLink: "/ecommerce/products?q=jacket", image: "/api/upload/banners/1795866061541-5b7e3902-ChatGPT-Image-Nov-28-2026-05_14_26-PM-4.png", mobileImage: "/api/upload/banners/1795866092481-e9fb9d35-ChatGPT-Image-Nov-28-2026-05_14_26-PM-4.png" },
+    men && { type: "PROMOTION", position: 1, title: "Free delivery on orders over ৳3,000", subtitle: "Limited time", description: "Nationwide delivery with easy 7-day exchange.", buttonText: "Start shopping", buttonLink: "/ecommerce/products", image: "/api/upload/banners/1795866262722-15d9883a-Lavender-Luxury-Modest-Fashion-Gift-Set.png", mobileImage: "/api/upload/banners/1795866301540-0348073d-Lavender-Luxury-Modest-Fashion-Gift-Set-2.png" },
   ].filter(Boolean) as Array<Prisma.BannerCreateInput>;
   let created = 0;
   for (const banner of banners) {
     const existing = await db.banner.findFirst({ where: { type: banner.type, title: banner.title }, select: { id: true } });
     if (existing) continue; // never overwrite banners edited in admin
-    await db.banner.create({ data: { ...banner, mobileImage: banner.image, isActive: true } });
+    await db.banner.create({ data: { ...banner, mobileImage: banner.mobileImage ?? banner.image, isActive: true } });
     created++;
   }
   return created;
