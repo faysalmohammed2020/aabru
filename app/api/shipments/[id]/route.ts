@@ -1,3 +1,4 @@
+import { SHIPMENT_STATUS_TRANSITIONS as allowedTransitions } from "@/lib/shipment-status-transitions";
 // app/api/shipments/[id]/route.ts
 import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth/next";
@@ -362,7 +363,10 @@ export async function PATCH(request: NextRequest, { params }: RouteParams) {
       if (warehouseId === null || warehouseId === "") {
         if (existingShipment.order.fulfillmentWarehouseId) {
           return NextResponse.json(
-            { error: "A bundle order must keep its fulfillment warehouse assigned." },
+            {
+              error:
+                "A bundle order must keep its fulfillment warehouse assigned.",
+            },
             { status: 400 },
           );
         }
@@ -396,7 +400,10 @@ export async function PATCH(request: NextRequest, { params }: RouteParams) {
           warehouseEntity.id !== existingShipment.order.fulfillmentWarehouseId
         ) {
           return NextResponse.json(
-            { error: "This order must ship from its bundle fulfillment warehouse" },
+            {
+              error:
+                "This order must ship from its bundle fulfillment warehouse",
+            },
             { status: 400 },
           );
         }
@@ -518,23 +525,6 @@ export async function PATCH(request: NextRequest, { params }: RouteParams) {
           { status: 400 },
         );
       }
-
-      const allowedTransitions: Record<string, string[]> = {
-        PENDING: ["ASSIGNED", "CANCELLED"],
-        ASSIGNED: ["IN_TRANSIT", "OUT_FOR_DELIVERY", "FAILED", "CANCELLED"],
-        IN_TRANSIT: [
-          "OUT_FOR_DELIVERY",
-          "DELIVERED",
-          "FAILED",
-          "RETURNED",
-          "CANCELLED",
-        ],
-        OUT_FOR_DELIVERY: ["DELIVERED", "FAILED", "RETURNED", "CANCELLED"],
-        DELIVERED: ["RETURNED"],
-        FAILED: ["ASSIGNED", "CANCELLED"],
-        RETURNED: [],
-        CANCELLED: [],
-      };
 
       if (
         status !== existingShipment.status &&

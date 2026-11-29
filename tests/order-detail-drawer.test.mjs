@@ -1,3 +1,4 @@
+import { canTransitionShipmentStatus } from "../lib/shipment-status-transitions.ts";
 import { canTransitionOrderStatus, ORDER_STATUS_TRANSITIONS } from "../lib/order-status-transitions.ts";
 ﻿import test from "node:test";
 import assert from "node:assert/strict";
@@ -35,7 +36,7 @@ function fixture(overrides = {}) {
   let stateIndex = 0, callbackIndex = 0;
   const state = { orders: [baseOrder], loading: false, detailOpen: true, detailLoading: false,
     selectedOrderId: 1, orderDetail: baseOrder, detailTab: "order", ...overrides };
-  const callbacks = {}, requests = [];
+  const callbacks = {}, requests = [], copied = [];
   const components = new Map();
   const component = name => {
     if (!components.has(name)) {
@@ -56,6 +57,7 @@ function fixture(overrides = {}) {
   };
   const sandbox = {
     exports: {}, console, URLSearchParams, AbortController, Intl, Date, setTimeout, clearTimeout,
+    navigator: { clipboard: { writeText: async value => { copied.push(value); } } },
     fetch: async (url, init = {}) => {
       requests.push({ url, method: init.method || "GET", body: init.body && JSON.parse(init.body) });
       const payload = url.startsWith("/api/shipments/")
@@ -65,6 +67,7 @@ function fixture(overrides = {}) {
     },
     require(name) {
       if (name === "@/lib/order-status-transitions") return { canTransitionOrderStatus, ORDER_STATUS_TRANSITIONS };
+      if (name === "@/lib/shipment-status-transitions") return { canTransitionShipmentStatus };
       if (name === "react") return hooks;
       if (name === "react/jsx-runtime") return jsxRuntime;
       if (name === "next/navigation") return { useSearchParams: () => new URLSearchParams() };
@@ -74,7 +77,7 @@ function fixture(overrides = {}) {
   };
   vm.runInNewContext(compiled, sandbox);
   const tree = sandbox.exports.OrderManagement();
-  return { state, callbacks, requests, tree, rerender: () => { stateIndex = 0; callbackIndex = 0; return sandbox.exports.OrderManagement(); } };
+  return { state, callbacks, requests, tree, copied, rerender: () => { stateIndex = 0; callbackIndex = 0; return sandbox.exports.OrderManagement(); } };
 }
 
 function find(tree, predicate) {
@@ -168,4 +171,36 @@ test("status cards show locks, prevent invalid selection and preview an availabl
   const next = f.rerender();
   assert.equal(find(next, node => node.props?.["data-order-status"] === "PROCESSING").props["aria-pressed"], true);
   assert.ok(find(next, node => node.type === "span" && node.props.children === "detail.statusFlow.pendingSave"));
+});
+
+
+test("delivery progress locks invalid transitions and selects a valid next step", () => {
+  const f = fixture({ detailTab: "delivery", shipment: { id: 7, status: "PENDING", deliveryAssignments: [] } });
+  const locked = find(f.tree, node => node.props?.["data-shipment-status"] === "DELIVERED");
+  assert.equal(locked.props.disabled, true);
+  locked.props.onClick();
+  assert.equal(f.state.editShipmentStatus, "PENDING");
+  const next = find(f.tree, node => node.props?.["data-shipment-status"] === "ASSIGNED");
+  assert.equal(next.props.disabled, false);
+  next.props.onClick();
+  assert.equal(f.state.editShipmentStatus, "ASSIGNED");
+});
+
+test("a new shipment cannot skip creation by selecting a later delivery step", () => {
+  const f = fixture({ detailTab: "delivery" });
+  for (const status of ["PENDING", "ASSIGNED", "IN_TRANSIT", "OUT_FOR_DELIVERY", "DELIVERED", "FAILED", "RETURNED", "CANCELLED"]) {
+    assert.equal(find(f.tree, node => node.props?.["data-shipment-status"] === status).props.disabled, true);
+  }
+});
+
+test("confirmation keeps PIN, proof photo and copyable customer link", async () => {
+  const url = "https://example.com/confirm/fixture";
+  const photo = "https://example.com/proof.jpg";
+  const f = fixture({ detailTab: "delivery", shipment: { id: 7, status: "OUT_FOR_DELIVERY", deliveryAssignments: [], deliveryConfirmationPin: "123456", deliveryConfirmationUrl: url, deliveryProof: { confirmedAt: "2026-11-29", photoUrl: photo } } });
+  assert.ok(find(f.tree, node => node.type === "p" && node.props.children === "123456"));
+  assert.ok(find(f.tree, node => node.type === "a" && node.props.href === photo));
+  const copy = find(f.tree, node => node.type === "button" && Array.isArray(node.props.children) && node.props.children.includes("detail.deliveryDesign.copyLink"));
+  await copy.props.onClick();
+  assert.deepEqual(f.copied, [url]);
+  assert.equal(f.state.successMessage, "detail.deliveryDesign.copied");
 });

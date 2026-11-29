@@ -1731,6 +1731,24 @@
         "pendingSave": "Not saved yet",
         "ready": "Choose an available status above, then click Save order.",
         "terminal": "This order has no further status transitions."
+      },
+      "deliveryDesign": {
+        "progress": "Shipment progress",
+        "progressHint": "Choose an available step, then save delivery.",
+        "notCreated": "Not created yet",
+        "details": "Delivery details",
+        "detailsHint": "Set the warehouse, courier and delivery schedule.",
+        "moreDetails": "More details & courier information",
+        "confirmation": "Customer confirmation",
+        "confirmationHint": "A delivery PIN and link become available when the shipment is out for delivery.",
+        "confirmed": "Confirmed",
+        "ready": "Ready",
+        "waiting": "Waiting",
+        "pinHint": "Unlocks when the shipment is out for delivery.",
+        "openLink": "Open confirmation",
+        "copyLink": "Copy link",
+        "copied": "Confirmation link copied.",
+        "copyFailed": "Could not copy the link. Open the confirmation link instead."
       }
     },
     "refund": {
