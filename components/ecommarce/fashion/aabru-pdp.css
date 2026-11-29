@@ -1181,6 +1181,7 @@
   }
   .aabru-gallery-stage {
     @apply max-h-[none];
+    @apply w-[calc(100%_+_2_*_clamp(16px,_3.2vw,_40px))];
     @apply [margin-inline:calc(-1_*_clamp(16px,_3.2vw,_40px))];
     @apply rounded-none;
   }
