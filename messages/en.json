@@ -1748,7 +1748,8 @@
         "openLink": "Open confirmation",
         "copyLink": "Copy link",
         "copied": "Confirmation link copied.",
-        "copyFailed": "Could not copy the link. Open the confirmation link instead."
+        "copyFailed": "Could not copy the link. Open the confirmation link instead.",
+        "deliveredDateAuto": "Set automatically when Delivered is saved."
       }
     },
     "refund": {

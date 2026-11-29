@@ -32,7 +32,7 @@ export const AABRU_DEFAULT_BANNERS: readonly DefaultBanner[] = [
     buttonText: "Shop men",
     buttonLink: "/ecommerce/collections/men",
     image: "/aabru/banners/hero-men.png",
-    mobileImage: "/aabru/banners/hero-men-mobile.png",
+    mobileImage: "/api/upload/banners/1795954690445-628831e9-Mauve-Kurta-in-a-Warm-Archway.png",
   },
   {
     type: "HERO",
@@ -43,7 +43,7 @@ export const AABRU_DEFAULT_BANNERS: readonly DefaultBanner[] = [
     buttonText: "Shop women",
     buttonLink: "/ecommerce/collections/women",
     image: "/aabru/banners/hero-women.png",
-    mobileImage: "/aabru/banners/hero-women-mobile.png",
+    mobileImage: "/api/upload/banners/1795954979360-0d67547b-ChatGPT-Image-Nov-29-2026-06_21_59-PM-5.png",
   },
   {
     type: "HERO",
@@ -54,7 +54,7 @@ export const AABRU_DEFAULT_BANNERS: readonly DefaultBanner[] = [
     buttonText: "Shop kids",
     buttonLink: "/ecommerce/collections/girls",
     image: "/aabru/banners/hero-kids.png",
-    mobileImage: "/aabru/banners/hero-kids.png",
+    mobileImage: "/api/upload/banners/1795954970027-699ef7e3-ChatGPT-Image-Nov-29-2026-06_22_00-PM-6.png",
   },
   {
     type: "BANNER1",
@@ -65,7 +65,7 @@ export const AABRU_DEFAULT_BANNERS: readonly DefaultBanner[] = [
     buttonText: "Shop the sale",
     buttonLink: "/ecommerce/products?sort=popular",
     image: "/aabru/banners/sale.png",
-    mobileImage: "/aabru/banners/sale-mobile.png",
+    mobileImage: "/api/upload/banners/1795955115275-57ce0169-ChatGPT-Image-Nov-28-2026-05_14_26-PM-4.png",
   },
   {
     type: "BANNER2",
@@ -76,7 +76,7 @@ export const AABRU_DEFAULT_BANNERS: readonly DefaultBanner[] = [
     buttonText: "Explore winterwear",
     buttonLink: "/ecommerce/products?q=jacket",
     image: "/aabru/banners/winter.png",
-    mobileImage: "/aabru/banners/winter-mobile.png",
+    mobileImage: "/api/upload/banners/1795955021309-b3ae4894-ChatGPT-Image-Nov-29-2026-06_21_57-PM-3.png",
   },
   {
     type: "PROMOTION",

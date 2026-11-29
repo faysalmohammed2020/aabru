@@ -79,12 +79,6 @@ const menuItems: MenuItem[] = [
     name: "Overview",
     items: [
       {
-        name: "Payment Control Center",
-        href: "/admin/payment-control",
-        icon: Landmark,
-        requiredGlobalPermissions: ["settings.payment.manage", "settings.manage"],
-      },
-      {
         name: "Dashboard",
         href: "/admin",
         icon: LayoutDashboard,
@@ -762,6 +756,11 @@ const menuItems: MenuItem[] = [
     icon: ClipboardList,
     requiredPermissions: ["products.manage", "inventory.manage"],
     subItems: [
+      {
+        name: "Payment Control Center",
+        href: "/admin/payment-control",
+        requiredGlobalPermissions: ["settings.payment.manage", "settings.manage"],
+      },
       {
         name: "Couriers",
         href: "/admin/management/couriers",

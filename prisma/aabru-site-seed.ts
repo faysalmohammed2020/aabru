@@ -5,6 +5,7 @@ import { createPrismaAdapter } from "../lib/prisma-adapter.mjs";
  * The product catalog lives in prisma/aabru-seed.ts.
  * Banner data comes from lib/aabru-default-banners.ts, which is also the
  * storefront fallback when the database has no live banner for a slot.
+ * Includes the mobile images from the November 29, 2026 /api/banners snapshot.
  *
  * Idempotent: existing banners (matched by type + title) are never
  * overwritten, and only template/empty site-identity fields are replaced.
@@ -140,9 +141,12 @@ export async function seedAabruSite(options: { apply?: boolean } = {}) {
   console.log(
     JSON.stringify(
       {
-        banners: AABRU_DEFAULT_BANNERS.map(
-          (banner) => `${banner.type}#${banner.position} ${banner.title}`,
-        ),
+        banners: AABRU_DEFAULT_BANNERS.map((banner) => ({
+          ...banner,
+          isActive: true,
+          startDate: null,
+          endDate: null,
+        })),
       },
       null,
       2,

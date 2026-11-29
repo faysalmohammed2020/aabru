@@ -650,7 +650,7 @@ const OrderManagement = () => {
       );
       setEditDeliveredDate(
         nextShipment.deliveredAt
-          ? new Date(nextShipment.deliveredAt).toISOString().substring(0, 10)
+          ? new Date(nextShipment.deliveredAt).toLocaleDateString("en-CA")
           : "",
       );
       return;
@@ -1125,7 +1125,6 @@ const OrderManagement = () => {
             trackingNumber: editTrackingNumber || null,
             status: editShipmentStatus,
             expectedDate: editExpectedDate || null,
-            deliveredAt: editDeliveredDate || null,
           }),
         });
 
@@ -1153,7 +1152,6 @@ const OrderManagement = () => {
             trackingNumber: editTrackingNumber || undefined,
             status: editShipmentStatus,
             expectedDate: editExpectedDate || undefined,
-            deliveredAt: editDeliveredDate || undefined,
           }),
         });
 
@@ -1231,7 +1229,7 @@ const OrderManagement = () => {
           : "") ||
       editDeliveredDate !==
         (shipment.deliveredAt
-          ? new Date(shipment.deliveredAt).toISOString().slice(0, 10)
+          ? new Date(shipment.deliveredAt).toLocaleDateString("en-CA")
           : "")
     : Boolean(
         editCourierId ||
@@ -2869,12 +2867,18 @@ const OrderManagement = () => {
                               <input
                                 type="date"
                                 aria-label={t("detail.deliveredDate")}
-                                value={editDeliveredDate}
-                                onChange={(e) =>
-                                  setEditDeliveredDate(e.target.value)
+                                readOnly
+                                value={
+                                  editDeliveredDate ||
+                                  (editShipmentStatus === "DELIVERED"
+                                    ? new Date().toLocaleDateString("en-CA")
+                                    : "")
                                 }
-                                className="w-full min-h-11 rounded-lg border border-border bg-card px-3 py-2 text-sm outline-none"
+                                className="w-full min-h-11 rounded-lg border border-border bg-muted px-3 py-2 text-sm outline-none"
                               />
+                              <p className="text-xs text-muted-foreground">
+                                {t("detail.deliveryDesign.deliveredDateAuto")}
+                              </p>
                             </div>
                             {shipment && (
                               <>

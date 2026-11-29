@@ -273,6 +273,7 @@ export async function PATCH(request: NextRequest, { params }: RouteParams) {
         deliveryConfirmationToken: true,
         deliveryConfirmationPin: true,
         deliveryConfirmationRequestedAt: true,
+        deliveredAt: true,
         order: { select: { fulfillmentWarehouseId: true } },
       },
     });
@@ -581,8 +582,9 @@ export async function PATCH(request: NextRequest, { params }: RouteParams) {
     ) {
       data.outForDeliveryAt = new Date();
     }
-    if (data.status === "DELIVERED" && data.deliveredAt === undefined) {
-      data.deliveredAt = new Date();
+    if ((data.status ?? existingShipment.status) === "DELIVERED") {
+      // Delivery time belongs to the server; later edits must keep the original.
+      data.deliveredAt = existingShipment.deliveredAt ?? new Date();
     }
 
     const updated = await prisma.$transaction(async (tx) => {

@@ -114,6 +114,16 @@ test("saving delivery uses the shipment API and refreshes the committed order", 
   await f.callbacks.handleSaveDetails();
   assert.deepEqual(f.requests.map(r => `${r.method} ${r.url}`), ["PATCH /api/shipments/7", "GET /api/orders/1"]);
   assert.equal(f.state.successOpen, true);
+  assert.equal("deliveredAt" in f.requests[0].body, false);
+});
+
+test("delivery date is read only and previews the date for delivered status", () => {
+  const f = fixture({ detailTab: "delivery", shipment: { id: 7, status: "OUT_FOR_DELIVERY" }, editShipmentStatus: "DELIVERED" });
+  const field = find(f.tree, node => node.type === "input" && node.props["aria-label"] === "detail.deliveredDate");
+  assert.equal(field.props.readOnly, true);
+  assert.equal(field.props.value, new Date().toLocaleDateString("en-CA"));
+  const saved = fixture({ editDeliveredDate: "2026-11-28", editShipmentStatus: "DELIVERED" });
+  assert.equal(find(saved.tree, node => node.type === "input" && node.props["aria-label"] === "detail.deliveredDate").props.value, "2026-11-28");
 });
 
 test("invalid warehouse stock is rejected before any request", async () => {
