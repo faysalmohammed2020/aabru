@@ -31,10 +31,8 @@ export const AABRU_DEFAULT_BANNERS: readonly DefaultBanner[] = [
       "Handpicked panjabi and ethnic wear for Jummah, Eid and every celebration.",
     buttonText: "Shop men",
     buttonLink: "/ecommerce/collections/men",
-    image:
-      "/api/upload/banners/1795864729007-7e74a544-ChatGPT-Image-Nov-28-2026-05_14_22-PM-1.png",
-    mobileImage:
-      "/api/upload/banners/1795864735206-b658b308-ChatGPT-Image-Nov-28-2026-05_14_22-PM-1.png",
+    image: "/aabru/banners/hero-men.png",
+    mobileImage: "/aabru/banners/hero-men-mobile.png",
   },
   {
     type: "HERO",
@@ -44,10 +42,8 @@ export const AABRU_DEFAULT_BANNERS: readonly DefaultBanner[] = [
     description: "Kurti, three-piece and gowns in flowing, breathable fabrics.",
     buttonText: "Shop women",
     buttonLink: "/ecommerce/collections/women",
-    image:
-      "/api/upload/banners/1795864757700-c830bcf1-ChatGPT-Image-Nov-28-2026-05_14_23-PM-2.png",
-    mobileImage:
-      "/api/upload/banners/1795864763257-4a2cfd92-ChatGPT-Image-Nov-28-2026-05_14_23-PM-2.png",
+    image: "/aabru/banners/hero-women.png",
+    mobileImage: "/aabru/banners/hero-women-mobile.png",
   },
   {
     type: "HERO",
@@ -57,10 +53,8 @@ export const AABRU_DEFAULT_BANNERS: readonly DefaultBanner[] = [
     description: "Festive frocks, panjabi and sets for boys and girls.",
     buttonText: "Shop kids",
     buttonLink: "/ecommerce/collections/girls",
-    image:
-      "/api/upload/banners/1795864746630-6d0b005f-ChatGPT-Image-Nov-28-2026-05_14_24-PM-3.png",
-    mobileImage:
-      "/api/upload/banners/1795864746630-6d0b005f-ChatGPT-Image-Nov-28-2026-05_14_24-PM-3.png",
+    image: "/aabru/banners/hero-kids.png",
+    mobileImage: "/aabru/banners/hero-kids.png",
   },
   {
     type: "BANNER1",
@@ -70,10 +64,8 @@ export const AABRU_DEFAULT_BANNERS: readonly DefaultBanner[] = [
     description: null,
     buttonText: "Shop the sale",
     buttonLink: "/ecommerce/products?sort=popular",
-    image:
-      "/api/upload/banners/1795866125178-12ddcf36-ChatGPT-Image-Nov-28-2026-05_22_57-PM.png",
-    mobileImage:
-      "/api/upload/banners/1795866146586-240416bc-ChatGPT-Image-Nov-28-2026-05_14_28-PM-6.png",
+    image: "/aabru/banners/sale.png",
+    mobileImage: "/aabru/banners/sale-mobile.png",
   },
   {
     type: "BANNER2",
@@ -83,10 +75,8 @@ export const AABRU_DEFAULT_BANNERS: readonly DefaultBanner[] = [
     description: null,
     buttonText: "Explore winterwear",
     buttonLink: "/ecommerce/products?q=jacket",
-    image:
-      "/api/upload/banners/1795866061541-5b7e3902-ChatGPT-Image-Nov-28-2026-05_14_26-PM-4.png",
-    mobileImage:
-      "/api/upload/banners/1795866092481-e9fb9d35-ChatGPT-Image-Nov-28-2026-05_14_26-PM-4.png",
+    image: "/aabru/banners/winter.png",
+    mobileImage: "/aabru/banners/winter-mobile.png",
   },
   {
     type: "PROMOTION",
@@ -96,9 +86,7 @@ export const AABRU_DEFAULT_BANNERS: readonly DefaultBanner[] = [
     description: "Nationwide delivery with easy 7-day exchange.",
     buttonText: "Start shopping",
     buttonLink: "/ecommerce/products",
-    image:
-      "/api/upload/banners/1795866262722-15d9883a-Lavender-Luxury-Modest-Fashion-Gift-Set.png",
-    mobileImage:
-      "/api/upload/banners/1795866301540-0348073d-Lavender-Luxury-Modest-Fashion-Gift-Set-2.png",
+    image: "/aabru/banners/promotion.png",
+    mobileImage: "/aabru/banners/promotion-mobile.png",
   },
 ];

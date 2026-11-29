@@ -18,6 +18,55 @@ import { AABRU_DEFAULT_BANNERS } from "../lib/aabru-default-banners";
 
 const ROOT = process.cwd();
 
+// Earlier seeds pointed at /api/upload/banners/*, which on Vercel resolves to
+// Blob storage where these files never existed. Map them to the static copies.
+const LEGACY_BANNER_IMAGES: Record<string, string> = {
+  "1795864729007-7e74a544-ChatGPT-Image-Nov-28-2026-05_14_22-PM-1.png": "hero-men.png",
+  "1795864735206-b658b308-ChatGPT-Image-Nov-28-2026-05_14_22-PM-1.png": "hero-men-mobile.png",
+  "1795864757700-c830bcf1-ChatGPT-Image-Nov-28-2026-05_14_23-PM-2.png": "hero-women.png",
+  "1795864763257-4a2cfd92-ChatGPT-Image-Nov-28-2026-05_14_23-PM-2.png": "hero-women-mobile.png",
+  "1795864746630-6d0b005f-ChatGPT-Image-Nov-28-2026-05_14_24-PM-3.png": "hero-kids.png",
+  "1795866125178-12ddcf36-ChatGPT-Image-Nov-28-2026-05_22_57-PM.png": "sale.png",
+  "1795866146586-240416bc-ChatGPT-Image-Nov-28-2026-05_14_28-PM-6.png": "sale-mobile.png",
+  "1795866061541-5b7e3902-ChatGPT-Image-Nov-28-2026-05_14_26-PM-4.png": "winter.png",
+  "1795866092481-e9fb9d35-ChatGPT-Image-Nov-28-2026-05_14_26-PM-4.png": "winter-mobile.png",
+  "1795866262722-15d9883a-Lavender-Luxury-Modest-Fashion-Gift-Set.png": "promotion.png",
+  "1795866301540-0348073d-Lavender-Luxury-Modest-Fashion-Gift-Set-2.png": "promotion-mobile.png",
+};
+const legacyToStatic = (url: string | null) => {
+  const file = url?.match(/^\/api\/upload\/banners\/(.+)$/)?.[1];
+  return file && LEGACY_BANNER_IMAGES[file]
+    ? `/aabru/banners/${LEGACY_BANNER_IMAGES[file]}`
+    : null;
+};
+
+async function repairLegacyBannerImages(db: PrismaClient) {
+  const rows = await db.banner.findMany({
+    where: {
+      OR: [
+        { image: { startsWith: "/api/upload/banners/" } },
+        { mobileImage: { startsWith: "/api/upload/banners/" } },
+      ],
+    },
+    select: { id: true, image: true, mobileImage: true },
+  });
+  let repaired = 0;
+  for (const row of rows) {
+    const image = legacyToStatic(row.image);
+    const mobileImage = legacyToStatic(row.mobileImage);
+    if (!image && !mobileImage) continue; // admin-uploaded file: leave it
+    await db.banner.update({
+      where: { id: row.id },
+      data: {
+        ...(image ? { image } : {}),
+        ...(mobileImage ? { mobileImage } : {}),
+      },
+    });
+    repaired++;
+  }
+  return repaired;
+}
+
 async function seedBanners(db: PrismaClient) {
   let created = 0;
   for (const banner of AABRU_DEFAULT_BANNERS) {
@@ -111,9 +160,16 @@ export async function seedAabruSite(options: { apply?: boolean } = {}) {
   const { PrismaClient } = await import("../generated/prisma/index.js");
   const db = new PrismaClient();
   try {
+    const bannerImagesRepaired = await repairLegacyBannerImages(db);
     const bannersCreated = await seedBanners(db);
     const siteSettings = await seedSiteIdentity(db);
-    console.log(JSON.stringify({ bannersCreated, siteSettings }, null, 2));
+    console.log(
+      JSON.stringify(
+        { bannerImagesRepaired, bannersCreated, siteSettings },
+        null,
+        2,
+      ),
+    );
   } finally {
     await db.$disconnect();
   }

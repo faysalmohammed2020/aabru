@@ -692,7 +692,7 @@ export default function SupportChatWidget() {
   return (
     <Sheet open={open} onOpenChange={setOpen}>
       <SheetTrigger asChild>
-        <div className="fixed bottom-[10px] right-1 z-40">
+        <div className="fixed bottom-5 right-5 z-40">
           <button
             type="button"
             aria-label="Open customer support chat"

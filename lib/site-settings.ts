@@ -13,8 +13,8 @@ export type StoreType = (typeof STORE_TYPES)[number];
 export type CurrencyPosition = (typeof CURRENCY_POSITIONS)[number];
 
 export const SITE_SETTINGS_DEFAULTS = {
-  storeName: "Centro",
-  storeTagline: "Quality products, secure shopping and dependable service.",
+  storeName: "Aabru",
+  storeTagline: "Modern Islamic fashion",
   defaultSeoDescription:
     "Discover quality products with clear information, secure checkout and dependable delivery.",
   currency: "BDT",
@@ -22,8 +22,8 @@ export const SITE_SETTINGS_DEFAULTS = {
   timezone: "Asia/Dhaka",
   locale: "en-BD",
   storeType: "GENERAL" as StoreType,
-  logo: "/centro/logo.svg",
-  favicon: "/centro/logo.svg",
+  logo: "/aabru/logo.png",
+  favicon: "/aabru/logo.png",
 } as const;
 
 export type SiteSettingsInput = GoogleAnalyticsSettings & {
@@ -282,7 +282,7 @@ export function resolveSiteSettings(
   const derivedKeywords = parseKeywords([
     storeName,
     ...catalogKeywords,
-    "Centro",
+    "Aabru",
     "ecommerce",
     "online shopping",
     "secure checkout",
