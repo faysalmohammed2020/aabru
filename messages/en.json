@@ -1706,7 +1706,32 @@
       "proofChecks": "Checks: received / correct items / good condition",
       "viewProofPhoto": "View proof photo",
       "noCustomerProof": "No customer delivery proof submitted yet.",
-      "shipmentAdminNote": "* Only admin can create/update shipment; other users will get Forbidden from API."
+      "shipmentAdminNote": "* Only admin can create/update shipment; other users will get Forbidden from API.",
+      "drawer": {
+        "sections": "Order details sections",
+        "overview": "Overview",
+        "order": "Order & payment",
+        "delivery": "Delivery",
+        "total": "Order total",
+        "manage": "Manage order",
+        "saveOrder": "Save order",
+        "saveDelivery": "Save delivery",
+        "orderSaved": "Order and payment updated.",
+        "deliverySaved": "Delivery information updated.",
+        "deliveryRequired": "Choose delivery details before saving."
+      },
+      "statusFlow": {
+        "current": "Current",
+        "locked": "Locked",
+        "available": "Available",
+        "selected": "Selected",
+        "saveHint": "Select, then save",
+        "help": "Available statuses have a solid border. Locked statuses show a lock and cannot be selected.",
+        "otherActions": "Other actions",
+        "pendingSave": "Not saved yet",
+        "ready": "Choose an available status above, then click Save order.",
+        "terminal": "This order has no further status transitions."
+      }
     },
     "refund": {
       "title": "Refund Claims",

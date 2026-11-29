@@ -13,7 +13,6 @@ import { EpsError } from "@/lib/eps";
 import { AiblWalletError } from "@/lib/aibl-wallet";
 import { syncCommissionEntriesForOrderStatus } from "@/lib/business-network/commission";
 import {
-  type AllowedOrderStatusTransitions,
   OrderStatusTransitionError,
   transitionOrderStatusWithInventory,
 } from "@/lib/order-inventory-lifecycle";
@@ -24,33 +23,7 @@ import {
   redactCustomerOrder,
 } from "@/lib/order-public";
 
-const ORDER_STATUS_TRANSITIONS: AllowedOrderStatusTransitions = {
-  [OrderStatus.PENDING]: [
-    OrderStatus.CONFIRMED,
-    OrderStatus.PROCESSING,
-    OrderStatus.SHIPPED,
-    OrderStatus.FAILED,
-    OrderStatus.CANCELLED,
-  ],
-  [OrderStatus.CONFIRMED]: [
-    OrderStatus.PROCESSING,
-    OrderStatus.SHIPPED,
-    OrderStatus.FAILED,
-    OrderStatus.CANCELLED,
-  ],
-  [OrderStatus.PROCESSING]: [
-    OrderStatus.SHIPPED,
-    OrderStatus.DELIVERED,
-    OrderStatus.FAILED,
-    OrderStatus.CANCELLED,
-  ],
-  [OrderStatus.SHIPPED]: [OrderStatus.DELIVERED, OrderStatus.FAILED],
-  [OrderStatus.DELIVERED]: [OrderStatus.RETURNED, OrderStatus.REFUNDED],
-  [OrderStatus.FAILED]: [],
-  [OrderStatus.RETURNED]: [],
-  [OrderStatus.CANCELLED]: [],
-  [OrderStatus.REFUNDED]: [],
-};
+import { ORDER_STATUS_TRANSITIONS } from "@/lib/order-status-transitions";
 
 // GET /api/orders/:id
 export async function GET(
@@ -281,23 +254,57 @@ export async function PATCH(
 
     const result = await prisma.$transaction(async (tx) => {
       if (existingOrder.payment_method.startsWith("AIBL_WALLET:")) {
-        await tx.$queryRaw(Prisma.sql`SELECT "id" FROM "Order" WHERE "id" = ${orderId} FOR UPDATE`);
-        const current = await tx.order.findUniqueOrThrow({ where: { id: orderId } });
-        if ((paymentStatus && paymentStatus !== current.paymentStatus) || transactionId !== undefined) {
-          throw new AiblWalletError("AIBL payment status and transaction reference require verified settlement", 409);
+        await tx.$queryRaw(
+          Prisma.sql`SELECT "id" FROM "Order" WHERE "id" = ${orderId} FOR UPDATE`,
+        );
+        const current = await tx.order.findUniqueOrThrow({
+          where: { id: orderId },
+        });
+        if (
+          (paymentStatus && paymentStatus !== current.paymentStatus) ||
+          transactionId !== undefined
+        ) {
+          throw new AiblWalletError(
+            "AIBL payment status and transaction reference require verified settlement",
+            409,
+          );
         }
-        if (current.paymentStatus === "UNPAID" && requestedStatus && !["PENDING", "FAILED", "CANCELLED"].includes(requestedStatus)) {
-          throw new AiblWalletError("Verify AIBL payment before processing this order", 409);
+        if (
+          current.paymentStatus === "UNPAID" &&
+          requestedStatus &&
+          !["PENDING", "FAILED", "CANCELLED"].includes(requestedStatus)
+        ) {
+          throw new AiblWalletError(
+            "Verify AIBL payment before processing this order",
+            409,
+          );
         }
       }
       if (existingOrder.payment_method.startsWith("EPS:")) {
-        await tx.$queryRaw(Prisma.sql`SELECT "id" FROM "Order" WHERE "id" = ${orderId} FOR UPDATE`);
-        const epsOrder = await tx.order.findUniqueOrThrow({ where: { id: orderId } });
-        if ((paymentStatus && paymentStatus !== epsOrder.paymentStatus) || transactionId !== undefined) {
-          throw new EpsError("EPS payment status and transaction ID can only be updated by verified settlement", 409);
+        await tx.$queryRaw(
+          Prisma.sql`SELECT "id" FROM "Order" WHERE "id" = ${orderId} FOR UPDATE`,
+        );
+        const epsOrder = await tx.order.findUniqueOrThrow({
+          where: { id: orderId },
+        });
+        if (
+          (paymentStatus && paymentStatus !== epsOrder.paymentStatus) ||
+          transactionId !== undefined
+        ) {
+          throw new EpsError(
+            "EPS payment status and transaction ID can only be updated by verified settlement",
+            409,
+          );
         }
-        if (epsOrder.paymentStatus === "UNPAID" && requestedStatus && !["PENDING", "FAILED", "CANCELLED"].includes(requestedStatus)) {
-          throw new EpsError("Verify the EPS payment before processing this order", 409);
+        if (
+          epsOrder.paymentStatus === "UNPAID" &&
+          requestedStatus &&
+          !["PENDING", "FAILED", "CANCELLED"].includes(requestedStatus)
+        ) {
+          throw new EpsError(
+            "Verify the EPS payment before processing this order",
+            409,
+          );
         }
       }
       let previousStatus = existingOrder.status;
@@ -404,7 +411,11 @@ export async function PATCH(
     if (error instanceof OrderStatusTransitionError) {
       return NextResponse.json({ error: error.message }, { status: 400 });
     }
-    if (error instanceof EpsError || error instanceof AiblWalletError) return NextResponse.json({ error: error.message }, { status: error.status });
+    if (error instanceof EpsError || error instanceof AiblWalletError)
+      return NextResponse.json(
+        { error: error.message },
+        { status: error.status },
+      );
     console.error("Error updating order:", error);
     return NextResponse.json(
       { error: "Internal server error" },

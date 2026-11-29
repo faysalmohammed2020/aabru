@@ -5,7 +5,15 @@
 import { Suspense, useEffect, useMemo, useState, useCallback } from "react";
 import { useSearchParams } from "next/navigation";
 import Image from "next/image";
+import { ArrowRight, Check, CircleCheck, LockKeyhole } from "lucide-react";
 import { useTranslations } from "next-intl";
+import {
+  Sheet,
+  SheetContent,
+  SheetTitle,
+  SheetDescription,
+} from "@/components/ui/sheet";
+import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import {
   AssignDeliveryManModal,
   type DeliveryManAssignmentOption,
@@ -17,16 +25,11 @@ import {
 } from "@/components/delivery/AssignmentStatusBadge";
 import { getVariantMediaMeta } from "@/lib/product-variants";
 
-type OrderStatusType =
-  | "PENDING"
-  | "CONFIRMED"
-  | "PROCESSING"
-  | "SHIPPED"
-  | "DELIVERED"
-  | "FAILED"
-  | "RETURNED"
-  | "REFUNDED"
-  | "CANCELLED";
+import {
+  canTransitionOrderStatus,
+  ORDER_STATUS_TRANSITIONS,
+  type OrderStatusValue as OrderStatusType,
+} from "@/lib/order-status-transitions";
 
 type PaymentStatusType = "PAID" | "UNPAID" | "REFUNDED";
 type RefundStatusType = "REQUESTED" | "APPROVED" | "REJECTED" | "COMPLETED";
@@ -299,6 +302,7 @@ const OrderManagement = () => {
 
   // details modal states
   const [detailOpen, setDetailOpen] = useState(false);
+  const [detailTab, setDetailTab] = useState("overview");
   const [selectedOrderId, setSelectedOrderId] = useState<number | null>(null);
   const [orderDetail, setOrderDetail] = useState<Order | null>(null);
   const [shipment, setShipment] = useState<Shipment | null>(null);
@@ -306,7 +310,9 @@ const OrderManagement = () => {
   const [detailError, setDetailError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [downloadingInvoice, setDownloadingInvoice] = useState(false);
-  const [reviewingRefundId, setReviewingRefundId] = useState<number | null>(null);
+  const [reviewingRefundId, setReviewingRefundId] = useState<number | null>(
+    null,
+  );
   const [refundNotes, setRefundNotes] = useState<Record<number, string>>({});
   const [refundTransactionIds, setRefundTransactionIds] = useState<
     Record<number, string>
@@ -654,10 +660,11 @@ const OrderManagement = () => {
   }, []);
 
   const loadShipmentDetails = useCallback(
-    async (orderId: number) => {
+    async (orderId: number, signal?: AbortSignal) => {
       const shipRes = await fetch(
         `/api/shipments?orderId=${orderId}&limit=1&page=1`,
         {
+          signal,
           cache: "no-store",
         },
       );
@@ -667,6 +674,7 @@ const OrderManagement = () => {
         const nextShipment = Array.isArray(shipmentData.shipments)
           ? (shipmentData.shipments[0] as Shipment | undefined)
           : undefined;
+        if (signal?.aborted) return;
         applyShipmentState(nextShipment ?? null);
         return;
       }
@@ -685,6 +693,11 @@ const OrderManagement = () => {
 
   // Memoize handler functions
   const openDetails = useCallback((id: number) => {
+    setDetailTab("overview");
+    setOrderDetail(null);
+    setDetailLoading(true);
+    setSuccessOpen(false);
+    setErrorOpen(false);
     setSelectedOrderId(id);
     setDetailOpen(true);
   }, []);
@@ -692,10 +705,13 @@ const OrderManagement = () => {
   const searchParams = useSearchParams() ?? new URLSearchParams();
   const notificationOrderId = Number(searchParams.get("orderId"));
   useEffect(() => {
-    if (Number.isInteger(notificationOrderId) && notificationOrderId > 0) openDetails(notificationOrderId);
+    if (Number.isInteger(notificationOrderId) && notificationOrderId > 0)
+      openDetails(notificationOrderId);
   }, [notificationOrderId, openDetails]);
 
   const handleCloseDetail = useCallback(() => {
+    setSuccessOpen(false);
+    setErrorOpen(false);
     setDetailOpen(false);
     setSelectedOrderId(null);
     setOrderDetail(null);
@@ -714,13 +730,16 @@ const OrderManagement = () => {
   useEffect(() => {
     if (!detailOpen || !selectedOrderId) return;
 
+    const controller = new AbortController();
+    const request = (url: string, init?: RequestInit) =>
+      fetch(url, { ...init, signal: controller.signal });
     const loadDetails = async () => {
       try {
         setDetailLoading(true);
         setDetailError(null);
 
         // 1) Order details
-        const orderRes = await fetch(`/api/orders/${selectedOrderId}`, {
+        const orderRes = await request(`/api/orders/${selectedOrderId}`, {
           cache: "no-store",
         });
         if (!orderRes.ok) {
@@ -728,6 +747,7 @@ const OrderManagement = () => {
           throw new Error(data?.error || "Order load failed");
         }
         const orderData: Order = await orderRes.json();
+        if (controller.signal.aborted) return;
         setOrderDetail(orderData);
 
         // init editable fields
@@ -738,18 +758,19 @@ const OrderManagement = () => {
         // 2) Supporting options + Shipment (if any)
         const [courierRes, warehouseRes, deliveryManRes, warehouseStockRes] =
           await Promise.all([
-            fetch("/api/couriers", { cache: "no-store" }),
-            fetch("/api/warehouses", { cache: "no-store" }),
-            fetch("/api/delivery-men?status=ACTIVE&limit=200&page=1", {
+            request("/api/couriers", { cache: "no-store" }),
+            request("/api/warehouses", { cache: "no-store" }),
+            request("/api/delivery-men?status=ACTIVE&limit=200&page=1", {
               cache: "no-store",
             }),
-            fetch(`/api/orders/${selectedOrderId}/warehouse-stock`, {
+            request(`/api/orders/${selectedOrderId}/warehouse-stock`, {
               cache: "no-store",
             }),
           ]);
 
         if (courierRes.ok) {
           const cData = await courierRes.json().catch(() => []);
+          if (controller.signal.aborted) return;
           setCouriers(Array.isArray(cData) ? cData : []);
         } else {
           setCouriers([]);
@@ -757,6 +778,7 @@ const OrderManagement = () => {
 
         if (warehouseRes.ok) {
           const wData = await warehouseRes.json().catch(() => []);
+          if (controller.signal.aborted) return;
           setWarehouses(Array.isArray(wData) ? wData : []);
         } else {
           setWarehouses([]);
@@ -764,6 +786,7 @@ const OrderManagement = () => {
 
         if (warehouseStockRes.ok) {
           const stockData = await warehouseStockRes.json().catch(() => null);
+          if (controller.signal.aborted) return;
           setWarehouseStock(stockData);
         } else {
           setWarehouseStock(null);
@@ -771,6 +794,7 @@ const OrderManagement = () => {
 
         if (deliveryManRes.ok) {
           const deliveryManData = await deliveryManRes.json().catch(() => ({}));
+          if (controller.signal.aborted) return;
           const nextDeliveryMen = Array.isArray(
             deliveryManData?.data?.deliveryMen,
           )
@@ -799,19 +823,21 @@ const OrderManagement = () => {
           setDeliveryMen([]);
         }
 
-        await loadShipmentDetails(selectedOrderId);
+        await loadShipmentDetails(selectedOrderId, controller.signal);
       } catch (err: unknown) {
+        if (controller.signal.aborted) return;
         const message =
           err instanceof Error && err.message
             ? err.message
             : "Failed to load details";
         setDetailError(message);
       } finally {
-        setDetailLoading(false);
+        if (!controller.signal.aborted) setDetailLoading(false);
       }
     };
 
-    loadDetails();
+    void loadDetails();
+    return () => controller.abort();
   }, [detailOpen, loadShipmentDetails, selectedOrderId]);
 
   const warehouseStockById = useMemo(() => {
@@ -825,12 +851,12 @@ const OrderManagement = () => {
   const isWarehouseSelectable = useCallback(
     (warehouseId: number) => {
       if (!warehouseStock?.requiresStock) return true;
-      if (editWarehouseId && Number(editWarehouseId) === warehouseId) {
+      if (shipment?.warehouseId === warehouseId) {
         return true;
       }
       return warehouseStockById.get(warehouseId)?.canFulfill ?? false;
     },
-    [editWarehouseId, warehouseStock, warehouseStockById],
+    [shipment?.warehouseId, warehouseStock, warehouseStockById],
   );
 
   const warehouseStockLabel = useCallback(
@@ -991,56 +1017,69 @@ const OrderManagement = () => {
     [refundTransactionIds, t],
   );
 
-  // ---- UNIFIED SAVE: ORDER + SHIPMENT ----
-  const handleSaveAll = useCallback(async () => {
-    if (!orderDetail) return;
+  // Save only the section the administrator is editing.
+  const handleSaveDetails = useCallback(async () => {
+    if (
+      !orderDetail ||
+      saving ||
+      (detailTab !== "order" && detailTab !== "delivery")
+    )
+      return;
 
     try {
       setSaving(true);
+      setSuccessOpen(false);
+      setErrorOpen(false);
 
-      // 1) Update Order (image DB theke already ache, ekhane change korchi na)
-      const orderRes = await fetch(`/api/orders/${orderDetail.id}`, {
-        method: "PATCH",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          status: editOrderStatus,
-          paymentStatus: editPaymentStatus,
-          transactionId: editTransactionId || null,
-        }),
-      });
+      if (detailTab === "order") {
+        // 1) Update Order (image DB theke already ache, ekhane change korchi na)
+        const orderRes = await fetch(`/api/orders/${orderDetail.id}`, {
+          method: "PATCH",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            status: editOrderStatus,
+            paymentStatus: editPaymentStatus,
+            transactionId: editTransactionId || null,
+          }),
+        });
 
-      const orderData = await orderRes.json().catch(() => ({}));
-      if (!orderRes.ok) {
-        throw new Error(orderData?.error || "Order update failed");
-      }
+        const orderData = await orderRes.json().catch(() => ({}));
+        if (!orderRes.ok) {
+          throw new Error(orderData?.error || "Order update failed");
+        }
 
-      // local order state sync
-      setOrderDetail((prev) =>
-        prev
-          ? {
-              ...prev,
-              status: editOrderStatus,
-              paymentStatus: editPaymentStatus,
-              transactionId: editTransactionId || null,
-            }
-          : prev,
-      );
-      setOrders((prev) =>
-        prev.map((o) =>
-          o.id === orderDetail.id
+        // local order state sync
+        setOrderDetail((prev) =>
+          prev
             ? {
-                ...o,
+                ...prev,
                 status: editOrderStatus,
                 paymentStatus: editPaymentStatus,
+                transactionId: editTransactionId || null,
               }
-            : o,
-        ),
-      );
+            : prev,
+        );
+        setOrders((prev) =>
+          prev.map((o) =>
+            o.id === orderDetail.id
+              ? {
+                  ...o,
+                  status: editOrderStatus,
+                  paymentStatus: editPaymentStatus,
+                }
+              : o,
+          ),
+        );
 
-      // Clear cache to force refresh on next load
-      orderListCache.clear();
+        // Clear cache to force refresh on next load
+        orderListCache.clear();
+
+        setSuccessMessage(t("detail.drawer.orderSaved"));
+        setSuccessOpen(true);
+        return;
+      }
 
       // 2) Create / Update Shipment
       const hasShipmentInput =
@@ -1051,6 +1090,9 @@ const OrderManagement = () => {
         editExpectedDate ||
         editDeliveredDate ||
         editShipmentStatus !== "PENDING";
+
+      if (!shipment && !hasShipmentInput)
+        throw new Error(t("detail.drawer.deliveryRequired"));
 
       if (
         editWarehouseId &&
@@ -1116,54 +1158,26 @@ const OrderManagement = () => {
         applyShipmentState(data as Shipment);
       }
 
-      const shipmentToOrderStatus =
-        editShipmentStatus === "DELIVERED"
-          ? "DELIVERED"
-          : editShipmentStatus === "RETURNED"
-            ? "RETURNED"
-            : editShipmentStatus === "FAILED"
-              ? "FAILED"
-              : editShipmentStatus === "CANCELLED"
-                ? "CANCELLED"
-                : null;
-
-      if (shipmentToOrderStatus && shipmentToOrderStatus !== editOrderStatus) {
-        try {
-          const autoRes = await fetch(`/api/orders/${orderDetail.id}`, {
-            method: "PATCH",
-            headers: {
-              "Content-Type": "application/json",
-            },
-            body: JSON.stringify({
-              status: shipmentToOrderStatus,
-            }),
-          });
-
-          const autoData = await autoRes.json().catch(() => ({}));
-
-          if (autoRes.ok) {
-            setOrderDetail((prev) =>
-              prev ? { ...prev, status: shipmentToOrderStatus } : prev,
-            );
-            setOrders((prev) =>
-              prev.map((o) =>
-                o.id === orderDetail.id
-                  ? { ...o, status: shipmentToOrderStatus }
-                  : o,
-              ),
-            );
-          } else {
-            console.warn("Order auto status sync failed:", autoData);
-          }
-        } catch (e) {
-          console.warn("Order auto-update error:", e);
-        }
+      // Shipment endpoints own status transitions and inventory changes.
+      // Read the committed order rather than issuing a second status mutation.
+      const refresh = await fetch(`/api/orders/${orderDetail.id}`, {
+        cache: "no-store",
+      });
+      if (refresh.ok) {
+        const nextOrder: Order = await refresh.json();
+        setOrderDetail(nextOrder);
+        setOrders((previous) =>
+          previous.map((order) =>
+            order.id === nextOrder.id ? { ...order, ...nextOrder } : order,
+          ),
+        );
+        if (editOrderStatus === orderDetail.status)
+          setEditOrderStatus(nextOrder.status);
       }
+      orderListCache.clear();
 
       // 4) Show success modal
-      setSuccessMessage(
-        "Order and shipment information updated successfully ✅",
-      );
+      setSuccessMessage(t("detail.drawer.deliverySaved"));
       setSuccessOpen(true);
     } catch (err: any) {
       setErrorMessage(err?.message || "Problem updating information");
@@ -1172,6 +1186,9 @@ const OrderManagement = () => {
       setSaving(false);
     }
   }, [
+    detailTab,
+    saving,
+    t,
     orderDetail,
     editOrderStatus,
     editPaymentStatus,
@@ -1188,6 +1205,35 @@ const OrderManagement = () => {
     isWarehouseSelectable,
     applyShipmentState,
   ]);
+
+  const orderHasChanges = Boolean(
+    orderDetail &&
+    (editOrderStatus !== orderDetail.status ||
+      editPaymentStatus !== orderDetail.paymentStatus ||
+      editTransactionId !== (orderDetail.transactionId || "")),
+  );
+  const shipmentHasChanges = shipment
+    ? editCourierId !== String(shipment.courierId || "") ||
+      editWarehouseId !== String(shipment.warehouseId || "") ||
+      editCourier !== (shipment.courier || "") ||
+      editTrackingNumber !== (shipment.trackingNumber || "") ||
+      editShipmentStatus !== shipment.status ||
+      editExpectedDate !==
+        (shipment.expectedDate
+          ? new Date(shipment.expectedDate).toISOString().slice(0, 10)
+          : "") ||
+      editDeliveredDate !==
+        (shipment.deliveredAt
+          ? new Date(shipment.deliveredAt).toISOString().slice(0, 10)
+          : "")
+    : Boolean(
+        editCourierId ||
+        editWarehouseId ||
+        editCourier ||
+        editTrackingNumber ||
+        editExpectedDate ||
+        editDeliveredDate,
+      );
 
   const currentAssignment = shipment?.deliveryAssignments?.[0] ?? null;
   const selectedShipmentForAssignment = useMemo<ShipmentAssignmentOption[]>(
@@ -1663,46 +1709,117 @@ const OrderManagement = () => {
       </div>
 
       {/* ------------- DETAILS MODAL ------------- */}
-      {detailOpen && (
-        <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/40 p-2 backdrop-blur-sm sm:p-4">
-          <div className="relative max-h-[96vh] w-full max-w-3xl overflow-hidden rounded-2xl border border-border bg-card shadow-xl sm:max-h-[90vh] sm:rounded-3xl">
-            {/* Header */}
-            <div className="flex flex-col gap-3 border-b border-border px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
-              <div className="min-w-0">
-                <h2 className="text-lg font-semibold text-foreground">
-                  {t("detail.title")}
-                </h2>
-                {orderDetail && (
-                  <p className="text-xs text-muted-foreground">
-                    {t("detail.orderIdLabel", { id: orderDetail.id })} •{" "}
-                    {formatDate(
-                      orderDetail.order_date || orderDetail.createdAt,
-                    )}
-                  </p>
-                )}
-              </div>
-              <div className="flex w-full gap-2 sm:w-auto">
-                <button
-                  type="button"
-                  onClick={() => void downloadInvoice()}
-                  disabled={!orderDetail || downloadingInvoice}
-                  className="flex-1 rounded-full border border-primary/30 bg-primary/10 px-4 py-2 text-xs font-semibold text-primary transition hover:bg-primary/20 disabled:cursor-not-allowed disabled:opacity-50 sm:flex-none"
+      <Sheet
+        open={detailOpen}
+        onOpenChange={(open) => {
+          if (!open && !saving && !reviewingRefundId) handleCloseDetail();
+        }}
+      >
+        <SheetContent
+          side="right"
+          aria-describedby={
+            orderDetail ? "order-drawer-description" : undefined
+          }
+          className="h-dvh w-full gap-0 overflow-hidden p-0 sm:max-w-[760px]"
+        >
+          {/* Header */}
+          <div className="flex shrink-0 flex-col gap-3 border-b border-border px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+            <div className="min-w-0">
+              <SheetTitle className="text-lg font-semibold text-foreground">
+                {t("detail.title")}
+              </SheetTitle>
+              {orderDetail && (
+                <SheetDescription
+                  id="order-drawer-description"
+                  className="px-0 py-0 text-xs font-normal text-muted-foreground"
                 >
-                  {downloadingInvoice
-                    ? t("refund.invoiceDownloading")
-                    : t("refund.invoiceDownload")}
-                </button>
-                <button
-                  onClick={handleCloseDetail}
-                  className="flex-1 rounded-full bg-muted px-3 py-2 text-xs text-muted-foreground hover:bg-muted/80 sm:flex-none"
-                >
-                  {t("detail.close")}
-                </button>
-              </div>
+                  {t("detail.orderIdLabel", { id: orderDetail.id })} •{" "}
+                  {formatDate(orderDetail.order_date || orderDetail.createdAt)}
+                </SheetDescription>
+              )}
             </div>
+            <div className="flex w-full gap-2 sm:w-auto">
+              <button
+                type="button"
+                onClick={() => void downloadInvoice()}
+                disabled={!orderDetail || downloadingInvoice}
+                className="flex-1 rounded-full border border-primary/30 bg-primary/10 px-4 py-2 text-xs font-semibold text-primary transition hover:bg-primary/20 disabled:cursor-not-allowed disabled:opacity-50 sm:flex-none"
+              >
+                {downloadingInvoice
+                  ? t("refund.invoiceDownloading")
+                  : t("refund.invoiceDownload")}
+              </button>
+              <button
+                onClick={handleCloseDetail}
+                disabled={saving || Boolean(reviewingRefundId)}
+                className="flex-1 rounded-full bg-muted px-3 py-2 text-xs text-muted-foreground hover:bg-muted/80 sm:flex-none"
+              >
+                {t("detail.close")}
+              </button>
+            </div>
+          </div>
 
-            {/* Body */}
-            <div className="max-h-[78vh] overflow-y-auto px-4 py-4 sm:max-h-[70vh] sm:px-6">
+          <Tabs
+            value={detailTab}
+            onValueChange={(value) => {
+              if (!saving && !reviewingRefundId) {
+                setDetailTab(value);
+                setSuccessOpen(false);
+                setErrorOpen(false);
+              }
+            }}
+            className="flex min-h-0 flex-1 flex-col overflow-hidden"
+          >
+            <TabsList
+              aria-label={t("detail.drawer.sections")}
+              className="w-full shrink-0 justify-start gap-1 rounded-none border-b bg-background px-4 py-3 sm:px-6"
+            >
+              <TabsTrigger value="overview">
+                {t("detail.drawer.overview")}
+              </TabsTrigger>
+              <TabsTrigger value="order">
+                {t("detail.drawer.order")}
+              </TabsTrigger>
+              <TabsTrigger value="delivery">
+                {t("detail.drawer.delivery")}
+              </TabsTrigger>
+              {(orderDetail?.refunds?.length ?? 0) > 0 && (
+                <TabsTrigger value="refunds">
+                  {t("refund.title")} ({orderDetail?.refunds?.length})
+                </TabsTrigger>
+              )}
+            </TabsList>
+            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-5 sm:px-6">
+              {successOpen && (
+                <div
+                  role="status"
+                  className="mb-4 flex items-start justify-between gap-3 rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3 text-sm"
+                >
+                  <span>{successMessage}</span>
+                  <button
+                    type="button"
+                    onClick={() => setSuccessOpen(false)}
+                    className="shrink-0 font-medium"
+                  >
+                    {t("common.ok")}
+                  </button>
+                </div>
+              )}
+              {errorOpen && (
+                <div
+                  role="alert"
+                  className="mb-4 flex items-start justify-between gap-3 rounded-xl border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive"
+                >
+                  <span>{errorMessage}</span>
+                  <button
+                    type="button"
+                    onClick={() => setErrorOpen(false)}
+                    className="shrink-0 font-medium"
+                  >
+                    {t("common.ok")}
+                  </button>
+                </div>
+              )}
               {detailLoading && (
                 <div className="space-y-5 text-sm animate-pulse">
                   <div className="grid gap-4 md:grid-cols-2">
@@ -1852,1082 +1969,1365 @@ const OrderManagement = () => {
 
               {!detailLoading && orderDetail && (
                 <div className="space-y-5 text-sm">
-                  {/* 1. Customer + Address */}
-                  <div className="grid gap-4 md:grid-cols-2">
-                    <div className="rounded-2xl bg-muted/30 p-4">
-                      <h3 className="mb-2 text-xs font-semibold text-muted-foreground">
-                        {t("detail.customerInfo")}
-                      </h3>
-                      <p className="text-sm font-semibold text-foreground">
-                        {orderDetail.name || t("detail.noName")}
-                      </p>
-                      <p className="mt-1 text-xs text-muted-foreground">
-                        {t("detail.mobile", {
-                          value: orderDetail.phone_number || "-",
-                        })}
-                      </p>
-                      {orderDetail.alt_phone_number && (
-                        <p className="mt-1 text-xs text-muted-foreground">
-                          {t("detail.altMobile", {
-                            value: orderDetail.alt_phone_number,
-                          })}
-                        </p>
-                      )}
-                      {orderDetail.email && (
-                        <p className="mt-1 text-xs text-muted-foreground">
-                          {t("detail.email", { value: orderDetail.email })}
-                        </p>
-                      )}
-                      <p className="mt-2 text-xs text-muted-foreground">
-                        {t("detail.paymentMethod")}{" "}
-                        <span className="font-medium">
-                          {orderDetail.payment_method}
-                        </span>
-                      </p>
-                      <p className="mt-1 text-xs text-muted-foreground">
-                        {t("detail.currency")}{" "}
-                        <span className="font-medium">
-                          {orderDetail.currency || "BDT"}
-                        </span>
-                      </p>
-                      <p className="mt-1 text-xs text-muted-foreground">
-                        {t("detail.orderDate")}{" "}
-                        <span className="font-medium">
-                          {formatDate(
-                            orderDetail.order_date || orderDetail.createdAt,
+                  <fieldset
+                    disabled={saving || Boolean(reviewingRefundId)}
+                    className="min-w-0"
+                  >
+                    <TabsContent value="overview" className="m-0 space-y-5">
+                      {" "}
+                      {/* 1. Customer + Address */}
+                      <div className="grid gap-4 md:grid-cols-2">
+                        <div className="rounded-2xl bg-muted/30 p-4">
+                          <h3 className="mb-2 text-xs font-semibold text-muted-foreground">
+                            {t("detail.customerInfo")}
+                          </h3>
+                          <p className="text-sm font-semibold text-foreground">
+                            {orderDetail.name || t("detail.noName")}
+                          </p>
+                          <p className="mt-1 text-xs text-muted-foreground">
+                            {t("detail.mobile", {
+                              value: orderDetail.phone_number || "-",
+                            })}
+                          </p>
+                          {orderDetail.alt_phone_number && (
+                            <p className="mt-1 text-xs text-muted-foreground">
+                              {t("detail.altMobile", {
+                                value: orderDetail.alt_phone_number,
+                              })}
+                            </p>
                           )}
-                        </span>
-                      </p>
-                    </div>
+                          {orderDetail.email && (
+                            <p className="mt-1 text-xs text-muted-foreground">
+                              {t("detail.email", { value: orderDetail.email })}
+                            </p>
+                          )}
+                          <p className="mt-2 text-xs text-muted-foreground">
+                            {t("detail.paymentMethod")}{" "}
+                            <span className="font-medium">
+                              {orderDetail.payment_method}
+                            </span>
+                          </p>
+                          <p className="mt-1 text-xs text-muted-foreground">
+                            {t("detail.currency")}{" "}
+                            <span className="font-medium">
+                              {orderDetail.currency || "BDT"}
+                            </span>
+                          </p>
+                          <p className="mt-1 text-xs text-muted-foreground">
+                            {t("detail.orderDate")}{" "}
+                            <span className="font-medium">
+                              {formatDate(
+                                orderDetail.order_date || orderDetail.createdAt,
+                              )}
+                            </span>
+                          </p>
+                        </div>
 
-                    <div className="rounded-2xl bg-muted/30 p-4">
-                      <h3 className="mb-2 text-xs font-semibold text-muted-foreground">
-                        {t("detail.deliveryAddress")}
-                      </h3>
-                      <p className="text-xs text-foreground">
-                        {orderDetail.address_details}
-                      </p>
-                      <p className="mt-1 text-xs text-muted-foreground">
-                        {t("detail.area", { value: orderDetail.area })}
-                      </p>
-                      <p className="mt-1 text-xs text-muted-foreground">
-                        {t("detail.district", { value: orderDetail.district })}
-                      </p>
-                      <p className="mt-1 text-xs text-muted-foreground">
-                        {t("detail.country", { value: orderDetail.country })}
-                      </p>
-                    </div>
-                  </div>
-
-                  {/* 1.25 Checkout legal consent */}
-                  <div className="rounded-2xl border border-border bg-muted/30 p-4">
-                    <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-                      <div>
-                        <h3 className="text-xs font-semibold text-muted-foreground">
-                          {t("detail.legalConsentTitle")}
+                        <div className="rounded-2xl bg-muted/30 p-4">
+                          <h3 className="mb-2 text-xs font-semibold text-muted-foreground">
+                            {t("detail.deliveryAddress")}
+                          </h3>
+                          <p className="text-xs text-foreground">
+                            {orderDetail.address_details}
+                          </p>
+                          <p className="mt-1 text-xs text-muted-foreground">
+                            {t("detail.area", { value: orderDetail.area })}
+                          </p>
+                          <p className="mt-1 text-xs text-muted-foreground">
+                            {t("detail.district", {
+                              value: orderDetail.district,
+                            })}
+                          </p>
+                          <p className="mt-1 text-xs text-muted-foreground">
+                            {t("detail.country", {
+                              value: orderDetail.country,
+                            })}
+                          </p>
+                        </div>
+                      </div>
+                      {/* 2. Items */}
+                      <div className="rounded-2xl bg-muted/30 p-4">
+                        <h3 className="mb-3 text-xs font-semibold text-muted-foreground">
+                          {t("detail.orderItemsTitle")}
                         </h3>
-                        <p className="mt-1 text-xs text-muted-foreground">
-                          {t("detail.legalConsentHint")}
-                        </p>
-                      </div>
-                      {orderDetail.termsAcceptedAt && orderDetail.privacyPolicyAcceptedAt ? (
-                        <span className="inline-flex w-fit items-center rounded-full bg-emerald-100 px-3 py-1 text-[11px] font-semibold text-emerald-800">
-                          {t("detail.consentAccepted")}
-                        </span>
-                      ) : (
-                        <span className="inline-flex w-fit items-center rounded-full bg-amber-100 px-3 py-1 text-[11px] font-semibold text-amber-800">
-                          {t("detail.consentNotRecorded")}
-                        </span>
-                      )}
-                    </div>
+                        <div className="space-y-2">
+                          {orderDetail.orderItems?.map((item) => {
+                            const itemImage = getOrderItemImage(item);
+                            const variantLabel = formatVariantLabel(item);
 
-                    <div className="mt-3 grid gap-2 sm:grid-cols-2">
-                      <div className="rounded-xl bg-card px-3 py-2.5">
-                        <p className="text-xs font-medium text-foreground">
-                          {t("detail.termsConsent")}
-                        </p>
-                        <p className="mt-1 text-[11px] text-muted-foreground">
-                          {orderDetail.termsAcceptedAt
-                            ? t("detail.acceptedAt", {
-                                date: formatDateTime(orderDetail.termsAcceptedAt),
-                              })
-                            : t("detail.notRecorded")}
-                        </p>
-                      </div>
-                      <div className="rounded-xl bg-card px-3 py-2.5">
-                        <p className="text-xs font-medium text-foreground">
-                          {t("detail.privacyConsent")}
-                        </p>
-                        <p className="mt-1 text-[11px] text-muted-foreground">
-                          {orderDetail.privacyPolicyAcceptedAt
-                            ? t("detail.acceptedAt", {
-                                date: formatDateTime(orderDetail.privacyPolicyAcceptedAt),
-                              })
-                            : t("detail.notRecorded")}
-                        </p>
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* 1.5 Payment Screenshot */}
-                  {orderDetail.image && (
-                    <div className="rounded-2xl bg-muted/30 p-4">
-                      <h3 className="mb-3 text-xs font-semibold text-muted-foreground">
-                        {t("detail.paymentScreenshot")}
-                      </h3>
-
-                      <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
-                        <div className="w-full max-w-xs overflow-hidden rounded-xl border border-border bg-card shadow-sm">
-                          <img
-                            src={orderDetail.image}
-                            alt={t("detail.paymentScreenshotAlt")}
-                            className="h-full w-full max-h-72 object-contain bg-muted"
-                          />
-                        </div>
-
-                        <div className="space-y-3 text-xs text-muted-foreground">
-                          <p>{t("detail.screenshotHint")}</p>
-
-                          <a
-                            href={orderDetail.image}
-                            target="_blank"
-                            rel="noreferrer"
-                            className="inline-flex items-center rounded-full bg-primary px-4 py-2 text-[11px] font-medium text-primary-foreground hover:bg-primary/90"
-                          >
-                            {t("detail.viewScreenshot")}
-                            <svg
-                              className="ml-1 h-3 w-3"
-                              viewBox="0 0 24 24"
-                              fill="none"
-                              stroke="currentColor"
-                            >
-                              <path
-                                d="M14 3h7v7"
-                                strokeWidth="1.6"
-                                strokeLinecap="round"
-                                strokeLinejoin="round"
-                              />
-                              <path
-                                d="M10 14L21 3"
-                                strokeWidth="1.6"
-                                strokeLinecap="round"
-                              />
-                              <path
-                                d="M5 5h5M5 5v5M5 19h5M5 19v-5M19 19h-5M19 19v-5"
-                                strokeWidth="1.4"
-                                strokeLinecap="round"
-                              />
-                            </svg>
-                          </a>
-                        </div>
-                      </div>
-                    </div>
-                  )}
-
-                  {/* 2. Items */}
-                  <div className="rounded-2xl bg-muted/30 p-4">
-                    <h3 className="mb-3 text-xs font-semibold text-muted-foreground">
-                      {t("detail.orderItemsTitle")}
-                    </h3>
-                    <div className="space-y-2">
-                      {orderDetail.orderItems?.map((item) => {
-                        const itemImage = getOrderItemImage(item);
-                        const variantLabel = formatVariantLabel(item);
-
-                        return (
-                          <div
-                            key={item.id}
-                            className="flex flex-col gap-3 rounded-xl bg-card px-3 py-2 text-xs sm:flex-row sm:items-center sm:justify-between"
-                          >
-                            <div className="flex min-w-0 items-center gap-3">
-                              <div className="relative flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-border bg-muted">
-                                {itemImage ? (
-                                  <Image
-                                    src={itemImage}
-                                    alt={
-                                      item.product?.name || t("detail.itemAlt")
-                                    }
-                                    fill
-                                    className="object-cover"
-                                    sizes="48px"
-                                  />
-                                ) : (
-                                  <span className="text-[9px] text-muted-foreground">
-                                    {t("detail.noImage")}
-                                  </span>
-                                )}
-                              </div>
-                              <div className="min-w-0">
-                                <p className="truncate font-semibold text-foreground">
-                                  {item.product?.name ||
-                                    t("detail.productNameNotAvailable")}
-                                </p>
-                                {variantLabel && (
-                                  <p className="mt-0.5 text-[11px] text-muted-foreground">
-                                    {t("detail.variantLabel", {
-                                      value: variantLabel,
-                                    })}
-                                  </p>
-                                )}
-                                {item.bundleComponents && item.bundleComponents.length > 0 && (
-                                  <ul className="mt-1 space-y-0.5 text-[11px] text-muted-foreground">
-                                    {item.bundleComponents.map((component) => (
-                                      <li key={component.id}>
-                                        {component.groupName}: {component.productName}
-                                        {component.variantLabel ? ` (${component.variantLabel})` : ""}
-                                        {component.quantityPerBundle > 1
-                                          ? ` × ${component.quantityPerBundle}`
-                                          : ""}
-                                      </li>
-                                    ))}
-                                  </ul>
-                                )}
-                                <p className="mt-0.5 text-[11px] text-muted-foreground">
-                                  {t("detail.qtyPrice", {
-                                    qty: item.quantity,
-                                    price: formatMoney(
-                                      Number(item.price),
-                                      orderDetail.currency || "BDT",
-                                    ),
-                                  })}
+                            return (
+                              <div
+                                key={item.id}
+                                className="flex flex-col gap-3 rounded-xl bg-card px-3 py-2 text-xs sm:flex-row sm:items-center sm:justify-between"
+                              >
+                                <div className="flex min-w-0 items-center gap-3">
+                                  <div className="relative flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-border bg-muted">
+                                    {itemImage ? (
+                                      <Image
+                                        src={itemImage}
+                                        alt={
+                                          item.product?.name ||
+                                          t("detail.itemAlt")
+                                        }
+                                        fill
+                                        className="object-cover"
+                                        sizes="48px"
+                                      />
+                                    ) : (
+                                      <span className="text-[9px] text-muted-foreground">
+                                        {t("detail.noImage")}
+                                      </span>
+                                    )}
+                                  </div>
+                                  <div className="min-w-0">
+                                    <p className="truncate font-semibold text-foreground">
+                                      {item.product?.name ||
+                                        t("detail.productNameNotAvailable")}
+                                    </p>
+                                    {variantLabel && (
+                                      <p className="mt-0.5 text-[11px] text-muted-foreground">
+                                        {t("detail.variantLabel", {
+                                          value: variantLabel,
+                                        })}
+                                      </p>
+                                    )}
+                                    {item.bundleComponents &&
+                                      item.bundleComponents.length > 0 && (
+                                        <ul className="mt-1 space-y-0.5 text-[11px] text-muted-foreground">
+                                          {item.bundleComponents.map(
+                                            (component) => (
+                                              <li key={component.id}>
+                                                {component.groupName}:{" "}
+                                                {component.productName}
+                                                {component.variantLabel
+                                                  ? ` (${component.variantLabel})`
+                                                  : ""}
+                                                {component.quantityPerBundle > 1
+                                                  ? ` × ${component.quantityPerBundle}`
+                                                  : ""}
+                                              </li>
+                                            ),
+                                          )}
+                                        </ul>
+                                      )}
+                                    <p className="mt-0.5 text-[11px] text-muted-foreground">
+                                      {t("detail.qtyPrice", {
+                                        qty: item.quantity,
+                                        price: formatMoney(
+                                          Number(item.price),
+                                          orderDetail.currency || "BDT",
+                                        ),
+                                      })}
+                                    </p>
+                                  </div>
+                                </div>
+                                <p className="shrink-0 text-left text-[11px] font-semibold text-foreground sm:text-right">
+                                  {formatMoney(
+                                    Number(item.quantity * item.price),
+                                    orderDetail.currency || "BDT",
+                                  )}
                                 </p>
                               </div>
-                            </div>
-                            <p className="shrink-0 text-left text-[11px] font-semibold text-foreground sm:text-right">
+                            );
+                          })}
+                        </div>
+                        <div className="mt-3 border-t border-border pt-2 text-xs text-foreground">
+                          <div className="flex justify-between">
+                            <span>{t("detail.subtotal")}</span>
+                            <span>
                               {formatMoney(
-                                Number(item.quantity * item.price),
+                                Number(orderDetail.total),
                                 orderDetail.currency || "BDT",
                               )}
-                            </p>
+                            </span>
                           </div>
-                        );
-                      })}
-                    </div>
-                    <div className="mt-3 border-t border-border pt-2 text-xs text-foreground">
-                      <div className="flex justify-between">
-                        <span>{t("detail.subtotal")}</span>
-                        <span>
-                          {formatMoney(
-                            Number(orderDetail.total),
-                            orderDetail.currency || "BDT",
-                          )}
-                        </span>
-                      </div>
-                      <div className="flex justify-between">
-                        <span>{t("detail.discount")}</span>
-                        <span>
-                          {formatMoney(
-                            Number(orderDetail.discount_total || 0),
-                            orderDetail.currency || "BDT",
-                          )}
-                        </span>
-                      </div>
-                      <div className="flex justify-between">
-                        <span>{t("detail.vat")}</span>
-                        <span>
-                          {formatMoney(
-                            Number(orderDetail.Vat_total || 0),
-                            orderDetail.currency || "BDT",
-                          )}
-                        </span>
-                      </div>
-                      <div className="flex justify-between">
-                        <span>{t("detail.shipping")}</span>
-                        <span>
-                          {formatMoney(
-                            Number(orderDetail.shipping_cost),
-                            orderDetail.currency || "BDT",
-                          )}
-                        </span>
-                      </div>
-                      <div className="mt-1 flex justify-between font-semibold">
-                        <span>{t("detail.grandTotal")}</span>
-                        <span>
-                          {formatMoney(
-                            Number(orderDetail.grand_total),
-                            orderDetail.currency || "BDT",
-                          )}
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* 3. Refund claims */}
-                  {(orderDetail.refunds?.length ?? 0) > 0 && (
-                    <div className="rounded-2xl border border-amber-200 bg-amber-50/60 p-4 dark:border-amber-900 dark:bg-amber-950/20">
-                      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-                        <div>
-                          <h3 className="text-sm font-semibold text-foreground">
-                            {t("refund.title")}
-                          </h3>
-                          <p className="mt-1 text-[11px] text-muted-foreground">
-                            {t("refund.description")}
-                          </p>
-                        </div>
-                        <span className="rounded-full bg-amber-100 px-3 py-1 text-[11px] font-semibold text-amber-800 dark:bg-amber-900/50 dark:text-amber-200">
-                          {t("refund.claimCount", {
-                            count: orderDetail.refunds?.length ?? 0,
-                          })}
-                        </span>
-                      </div>
-
-                      <div className="space-y-3">
-                        {orderDetail.refunds?.map((refund) => {
-                          const status = String(refund.status).toUpperCase();
-                          const isPending = status === "REQUESTED";
-                          const isApproved = status === "APPROVED";
-                          const statusClass =
-                            status === "COMPLETED"
-                              ? "border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-900 dark:bg-emerald-950/30 dark:text-emerald-300"
-                              : status === "REJECTED"
-                                ? "border-red-200 bg-red-50 text-red-800 dark:border-red-900 dark:bg-red-950/30 dark:text-red-300"
-                                : status === "APPROVED"
-                                  ? "border-blue-200 bg-blue-50 text-blue-800 dark:border-blue-900 dark:bg-blue-950/30 dark:text-blue-300"
-                                : "border-amber-200 bg-card text-amber-800 dark:border-amber-900 dark:text-amber-300";
-
-                          return (
-                            <div
-                              key={refund.id}
-                              className={`rounded-xl border p-3 ${statusClass}`}
-                            >
-                              <div className="flex flex-wrap items-start justify-between gap-3">
-                                <div>
-                                  <p className="text-sm font-semibold text-foreground">
-                                    {refund.orderItem?.product?.name ||
-                                      t("refund.unknownItem")}
-                                  </p>
-                                  <p className="mt-1 text-xs text-muted-foreground">
-                                    {t("refund.summary", {
-                                      id: refund.id,
-                                      quantity: refund.quantity ?? 1,
-                                      amount: formatMoney(
-                                        Number(refund.amount),
-                                        orderDetail.currency || "BDT",
-                                      ),
-                                    })}
-                                  </p>
-                                </div>
-                                <span className="rounded-full border border-current/20 px-3 py-1 text-[10px] font-bold uppercase tracking-wide">
-                                  {t(`refund.status.${status}` as any)}
-                                </span>
-                              </div>
-
-                              <div className="mt-3 rounded-lg bg-background/70 p-3 text-xs text-foreground">
-                                <p className="font-semibold">
-                                  {t("refund.customerReason")}
-                                </p>
-                                <p className="mt-1 whitespace-pre-wrap text-muted-foreground">
-                                  {refund.reason}
-                                </p>
-                                <div className="mt-3 border-t border-border/60 pt-3">
-                                  <p className="font-semibold">
-                                    {t("refund.destination")}
-                                  </p>
-                                  <p className="mt-1 text-muted-foreground">
-                                    {refund.refundMethod}
-                                    {refund.refundAccount
-                                      ? ` · ${refund.refundAccount}`
-                                      : ""}
-                                  </p>
-                                </div>
-                              </div>
-
-                              {isPending ? (
-                                <div className="mt-3 space-y-2">
-                                  <label
-                                    htmlFor={`refund-note-${refund.id}`}
-                                    className="text-xs font-semibold text-foreground"
-                                  >
-                                    {t("refund.adminNoteLabel")}
-                                  </label>
-                                  <textarea
-                                    id={`refund-note-${refund.id}`}
-                                    value={refundNotes[refund.id] || ""}
-                                    onChange={(event) =>
-                                      setRefundNotes((previous) => ({
-                                        ...previous,
-                                        [refund.id]: event.target.value,
-                                      }))
-                                    }
-                                    maxLength={1000}
-                                    rows={3}
-                                    placeholder={t("refund.adminNotePlaceholder")}
-                                    className="w-full rounded-xl border border-border bg-card px-3 py-2 text-xs text-foreground outline-none focus:ring-2 focus:ring-primary/30"
-                                  />
-                                  <p className="text-[10px] text-muted-foreground">
-                                    {t("refund.rejectionNoteHint")}
-                                  </p>
-                                  <div className="flex flex-col gap-2 sm:flex-row sm:justify-end">
-                                    <button
-                                      type="button"
-                                      disabled={reviewingRefundId !== null}
-                                      onClick={() => void reviewRefund(refund.id, "REJECT")}
-                                      className="rounded-full border border-red-300 px-4 py-2 text-xs font-semibold text-red-700 transition hover:bg-red-100 disabled:cursor-not-allowed disabled:opacity-50 dark:border-red-800 dark:text-red-300 dark:hover:bg-red-950"
-                                    >
-                                      {reviewingRefundId === refund.id
-                                        ? t("refund.reviewing")
-                                        : t("refund.reject")}
-                                    </button>
-                                    <button
-                                      type="button"
-                                      disabled={reviewingRefundId !== null}
-                                      onClick={() => void reviewRefund(refund.id, "ACCEPT")}
-                                      className="rounded-full bg-emerald-600 px-4 py-2 text-xs font-semibold text-white transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50"
-                                    >
-                                      {reviewingRefundId === refund.id
-                                        ? t("refund.reviewing")
-                                        : t("refund.accept")}
-                                    </button>
-                                  </div>
-                                </div>
-                              ) : isApproved ? (
-                                <div className="mt-3 rounded-xl border border-blue-200 bg-background/80 p-3 dark:border-blue-900">
-                                  <p className="text-xs font-semibold text-foreground">
-                                    {t("refund.paymentTitle")}
-                                  </p>
-                                  <p className="mt-1 text-[11px] text-muted-foreground">
-                                    {t("refund.paymentHint", {
-                                      method: refund.refundMethod,
-                                      account:
-                                        refund.refundAccount ||
-                                        t("refund.originalDestination"),
-                                    })}
-                                  </p>
-                                  <div className="mt-3 flex flex-col gap-2 sm:flex-row">
-                                    <input
-                                      value={refundTransactionIds[refund.id] || ""}
-                                      onChange={(event) =>
-                                        setRefundTransactionIds((previous) => ({
-                                          ...previous,
-                                          [refund.id]: event.target.value,
-                                        }))
-                                      }
-                                      maxLength={200}
-                                      placeholder={t("refund.transactionPlaceholder")}
-                                      className="min-w-0 flex-1 rounded-xl border border-border bg-card px-3 py-2 text-xs text-foreground outline-none focus:ring-2 focus:ring-primary/30"
-                                    />
-                                    <button
-                                      type="button"
-                                      disabled={reviewingRefundId !== null}
-                                      onClick={() =>
-                                        void recordRefundPayment(refund.id)
-                                      }
-                                      className="rounded-full bg-blue-600 px-4 py-2 text-xs font-semibold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
-                                    >
-                                      {reviewingRefundId === refund.id
-                                        ? t("refund.reviewing")
-                                        : t("refund.markPaid")}
-                                    </button>
-                                  </div>
-                                </div>
-                              ) : (
-                                <div className="mt-3 text-xs">
-                                  {refund.adminNote && (
-                                    <p>
-                                      <span className="font-semibold">
-                                        {t("refund.adminNote")}:
-                                      </span>{" "}
-                                      {refund.adminNote}
-                                    </p>
-                                  )}
-                                  {refund.reviewedAt && (
-                                    <p className="mt-1 text-muted-foreground">
-                                      {t("refund.reviewedOn", {
-                                        date: formatDateTime(refund.reviewedAt),
-                                      })}
-                                    </p>
-                                  )}
-                                  {refund.payoutTransactionId && (
-                                    <p className="mt-1">
-                                      <span className="font-semibold">
-                                        {t("refund.transactionId")}:
-                                      </span>{" "}
-                                      {refund.payoutTransactionId}
-                                    </p>
-                                  )}
-                                  {refund.paidAt && (
-                                    <p className="mt-1 text-muted-foreground">
-                                      {t("refund.paidOn", {
-                                        date: formatDateTime(refund.paidAt),
-                                      })}
-                                    </p>
-                                  )}
-                                </div>
+                          <div className="flex justify-between">
+                            <span>{t("detail.discount")}</span>
+                            <span>
+                              {formatMoney(
+                                Number(orderDetail.discount_total || 0),
+                                orderDetail.currency || "BDT",
                               )}
-                            </div>
-                          );
-                        })}
-                      </div>
-                    </div>
-                  )}
-
-                  {/* 4. Order meta */}
-                  <div className="rounded-2xl bg-muted/30 p-4">
-                    <h3 className="mb-3 text-xs font-semibold text-muted-foreground">
-                      {t("detail.orderStatusTitle")}
-                    </h3>
-                    <div className="grid gap-3 md:grid-cols-3">
-                      <div className="space-y-1 text-xs">
-                        <p className="text-muted-foreground">
-                          {t("detail.orderStatusLabel")}
-                        </p>
-                        <select
-                          value={editOrderStatus}
-                          onChange={(e) =>
-                            setEditOrderStatus(
-                              e.target.value as OrderStatusType,
-                            )
-                          }
-                          className="w-full rounded-xl border border-border bg-card px-2 py-2 text-xs"
-                        >
-                          <option value="PENDING">{t("status.PENDING")}</option>
-                          <option value="CONFIRMED">
-                            {t("status.CONFIRMED")}
-                          </option>
-                          <option value="PROCESSING">
-                            {t("status.PROCESSING")}
-                          </option>
-                          <option value="SHIPPED">{t("status.SHIPPED")}</option>
-                          <option value="DELIVERED">
-                            {t("status.DELIVERED")}
-                          </option>
-                          <option value="FAILED">{t("status.FAILED")}</option>
-                          <option value="RETURNED">
-                            {t("status.RETURNED")}
-                          </option>
-                          <option value="REFUNDED">
-                            {t("status.REFUNDED")}
-                          </option>
-                          <option value="CANCELLED">
-                            {t("status.CANCELLED")}
-                          </option>
-                        </select>
-                      </div>
-                      <div className="space-y-1 text-xs">
-                        <p className="text-muted-foreground">
-                          {t("detail.paymentStatusLabel")}
-                        </p>
-                        <select
-                          value={editPaymentStatus}
-                          onChange={(e) =>
-                            setEditPaymentStatus(
-                              e.target.value as PaymentStatusType,
-                            )
-                          }
-                          className="w-full rounded-xl border border-border bg-card px-2 py-2 text-xs"
-                        >
-                          <option value="PAID">
-                            {t("paymentStatus.PAID")}
-                          </option>
-                          <option value="UNPAID">
-                            {t("paymentStatus.UNPAID")}
-                          </option>
-                          <option value="REFUNDED">
-                            {t("paymentStatus.REFUNDED")}
-                          </option>
-                        </select>
-                      </div>
-                      <div className="space-y-1 text-xs">
-                        <p className="text-muted-foreground">
-                          {t("detail.transactionIdLabel")}
-                        </p>
-                        <input
-                          value={editTransactionId}
-                          onChange={(e) => setEditTransactionId(e.target.value)}
-                          placeholder={t("detail.transactionIdPlaceholder")}
-                          className="w-full rounded-xl border border-border bg-card px-3 py-2 text-xs outline-none"
-                        />
-                      </div>
-                    </div>
-                    <p className="mt-1 text-[10px] text-muted-foreground">
-                      {t("detail.adminOnlyNote")}
-                    </p>
-                  </div>
-
-                  {/* 5. Shipment */}
-                  <div className="rounded-2xl bg-muted/30 p-4">
-                    <div className="mb-2 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-                      <h3 className="text-xs font-semibold text-muted-foreground">
-                        {t("detail.shipmentStatusTitle")}
-                      </h3>
-                      {shipment && (
-                        <span
-                          className={`rounded-full border px-3 py-1 text-[11px] font-semibold ${shipmentBadgeClass(
-                            shipment.status,
-                          )}`}
-                        >
-                          {t("detail.currentStatus", {
-                            status: shipment.status,
-                          })}
-                        </span>
-                      )}
-                    </div>
-
-                    {!shipment && (
-                      <p className="mb-3 text-[11px] text-muted-foreground">
-                        {t("detail.noShipmentHint")}
-                      </p>
-                    )}
-
-                    <div className="grid gap-3 md:grid-cols-4">
-                      <div className="space-y-1 text-xs">
-                        <p className="text-muted-foreground">
-                          {t("detail.warehouseLabel")}
-                        </p>
-                        <select
-                          value={editWarehouseId}
-                          onChange={(e) => setEditWarehouseId(e.target.value)}
-                          className="w-full rounded-xl border border-border bg-card px-2 py-2 text-xs"
-                        >
-                          <option value="">
-                            {t("detail.selectWarehouse")}
-                          </option>
-                          {warehouses.map((warehouse) => {
-                            const selectable = isWarehouseSelectable(
-                              warehouse.id,
-                            );
-                            return (
-                              <option
-                                key={warehouse.id}
-                                value={warehouse.id}
-                                disabled={!selectable}
-                              >
-                                {warehouse.name} ({warehouse.code})
-                                {warehouseStockLabel(warehouse)}
-                              </option>
-                            );
-                          })}
-                        </select>
-                        {warehouseStock?.requiresStock ? (
-                          <p className="text-[10px] text-muted-foreground">
-                            {t("detail.warehouseStockHint")}
-                          </p>
-                        ) : null}
-                      </div>
-
-                      <div className="space-y-1 text-xs">
-                        <p className="text-muted-foreground">
-                          {t("detail.courierLabel")}
-                        </p>
-                        {couriers.length > 0 ? (
-                          <select
-                            value={editCourierId}
-                            onChange={(e) => {
-                              const nextId = e.target.value;
-                              setEditCourierId(nextId);
-                              const selectedCourier = couriers.find(
-                                (c) => String(c.id) === nextId,
-                              );
-                              setEditCourier(selectedCourier?.name || "");
-                            }}
-                            className="w-full rounded-xl border border-border bg-card px-2 py-2 text-xs"
-                          >
-                            <option value="">
-                              {t("detail.selectCourier")}
-                            </option>
-                            {couriers
-                              .filter((c) => c.isActive)
-                              .map((courier) => (
-                                <option key={courier.id} value={courier.id}>
-                                  {courier.name} ({courier.type})
-                                </option>
-                              ))}
-                          </select>
-                        ) : (
-                          <input
-                            value={editCourier}
-                            onChange={(e) => setEditCourier(e.target.value)}
-                            placeholder={t("detail.courierPlaceholder")}
-                            className="w-full rounded-xl border border-border bg-card px-3 py-2 text-xs outline-none"
-                          />
-                        )}
-                      </div>
-
-                      <div className="space-y-1 text-xs">
-                        <p className="text-muted-foreground">
-                          {t("detail.trackingNumberLabel")}
-                        </p>
-                        <input
-                          value={editTrackingNumber}
-                          onChange={(e) =>
-                            setEditTrackingNumber(e.target.value)
-                          }
-                          placeholder={t("detail.trackingPlaceholder")}
-                          className="w-full rounded-xl border border-border bg-card px-3 py-2 text-xs outline-none"
-                        />
-                      </div>
-                      <div className="space-y-1 text-xs">
-                        <p className="text-muted-foreground">
-                          {t("detail.shipmentStatusLabel")}
-                        </p>
-                        <select
-                          value={editShipmentStatus}
-                          onChange={(e) =>
-                            setEditShipmentStatus(
-                              e.target.value as ShipmentStatusType,
-                            )
-                          }
-                          className="w-full rounded-xl border border-border bg-card px-2 py-2 text-xs"
-                        >
-                          <option value="PENDING">
-                            {t("shipmentStatus.PENDING")}
-                          </option>
-                          <option value="ASSIGNED">
-                            {t("shipmentStatus.ASSIGNED")}
-                          </option>
-                          <option value="IN_TRANSIT">
-                            {t("shipmentStatus.IN_TRANSIT")}
-                          </option>
-                          <option value="OUT_FOR_DELIVERY">
-                            {t("shipmentStatus.OUT_FOR_DELIVERY")}
-                          </option>
-                          <option value="DELIVERED">
-                            {t("shipmentStatus.DELIVERED")}
-                          </option>
-                          <option value="FAILED">
-                            {t("shipmentStatus.FAILED")}
-                          </option>
-                          <option value="RETURNED">
-                            {t("shipmentStatus.RETURNED")}
-                          </option>
-                          <option value="CANCELLED">
-                            {t("shipmentStatus.CANCELLED")}
-                          </option>
-                        </select>
-                      </div>
-                    </div>
-
-                    <div className="mt-3 grid gap-3 md:grid-cols-3">
-                      <div className="space-y-1 text-xs">
-                        <p className="text-muted-foreground">
-                          {t("detail.expectedDate")}
-                        </p>
-                        <input
-                          type="date"
-                          value={editExpectedDate}
-                          onChange={(e) => setEditExpectedDate(e.target.value)}
-                          className="w-full rounded-xl border border-border bg-card px-3 py-2 text-xs outline-none"
-                        />
-                      </div>
-                      <div className="space-y-1 text-xs">
-                        <p className="text-muted-foreground">
-                          {t("detail.deliveredDate")}
-                        </p>
-                        <input
-                          type="date"
-                          value={editDeliveredDate}
-                          onChange={(e) => setEditDeliveredDate(e.target.value)}
-                          className="w-full rounded-xl border border-border bg-card px-3 py-2 text-xs outline-none"
-                        />
-                      </div>
-                      {shipment && (
-                        <div className="space-y-1 text-xs text-muted-foreground">
-                          <p>{t("detail.createdAt")}</p>
-                          <p className="rounded-xl bg-card px-3 py-2 text-[11px]">
-                            {formatDate(shipment.createdAt || "")}
-                          </p>
-                        </div>
-                      )}
-                    </div>
-
-                    {shipment && (
-                      <div className="mt-3 grid gap-3 md:grid-cols-2 text-xs text-muted-foreground">
-                        <div className="rounded-xl bg-card px-3 py-2">
-                          {t("detail.courierStatus")}{" "}
-                          {shipment.courierStatus || "-"}
-                        </div>
-                        <div className="rounded-xl bg-card px-3 py-2">
-                          {t("detail.lastSynced")}{" "}
-                          {formatDate(shipment.lastSyncedAt || "") || "-"}
-                        </div>
-                        <div className="rounded-xl bg-card px-3 py-2">
-                          {t("detail.externalId")} {shipment.externalId || "-"}
-                        </div>
-                        <div className="rounded-xl bg-card px-3 py-2">
-                          {t("detail.trackingUrl")}{" "}
-                          {shipment.trackingUrl ? (
-                            <a
-                              href={shipment.trackingUrl}
-                              target="_blank"
-                              rel="noreferrer"
-                              className="text-primary underline"
-                            >
-                              {t("detail.open")}
-                            </a>
-                          ) : (
-                            "-"
-                          )}
+                            </span>
+                          </div>
+                          <div className="flex justify-between">
+                            <span>{t("detail.vat")}</span>
+                            <span>
+                              {formatMoney(
+                                Number(orderDetail.Vat_total || 0),
+                                orderDetail.currency || "BDT",
+                              )}
+                            </span>
+                          </div>
+                          <div className="flex justify-between">
+                            <span>{t("detail.shipping")}</span>
+                            <span>
+                              {formatMoney(
+                                Number(orderDetail.shipping_cost),
+                                orderDetail.currency || "BDT",
+                              )}
+                            </span>
+                          </div>
+                          <div className="mt-1 flex justify-between font-semibold">
+                            <span>{t("detail.grandTotal")}</span>
+                            <span>
+                              {formatMoney(
+                                Number(orderDetail.grand_total),
+                                orderDetail.currency || "BDT",
+                              )}
+                            </span>
+                          </div>
                         </div>
                       </div>
-                    )}
-
-                    <div className="mt-4 rounded-2xl border border-border bg-card p-4">
-                      <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
-                        <div>
-                          <h4 className="text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">
-                            {t("detail.deliveryManAssignmentTitle")}
-                          </h4>
-                          <p className="mt-1 text-xs text-muted-foreground">
-                            {t("detail.deliveryManAssignmentHint")}
-                          </p>
-                        </div>
-                        <button
-                          type="button"
-                          onClick={() => setAssignModalOpen(true)}
-                          disabled={!shipment}
-                          className="btn-primary rounded-full px-4 py-2 text-xs font-medium disabled:cursor-not-allowed disabled:opacity-60"
-                        >
-                          {currentAssignment
-                            ? t("detail.reassignDeliveryMan")
-                            : t("detail.assignDeliveryMan")}
-                        </button>
-                      </div>
-
-                      {!shipment ? (
-                        <div className="mt-4 rounded-xl border border-dashed border-border bg-background px-4 py-4 text-xs text-muted-foreground">
-                          {t("detail.createShipmentFirst")}
-                        </div>
-                      ) : currentAssignment ? (
-                        <div className="mt-4 grid gap-4 lg:grid-cols-[1.2fr,0.8fr]">
-                          <div className="rounded-xl border border-border bg-background p-4">
+                      {/* 3. Refund claims */}
+                      <details className="rounded-xl border border-border p-4">
+                        <summary className="cursor-pointer text-sm font-medium">
+                          {t("detail.legalConsentTitle")}
+                        </summary>
+                        <div className="mt-3">
+                          {" "}
+                          {/* 1.25 Checkout legal consent */}
+                          <div className="rounded-2xl border border-border bg-muted/30 p-4">
                             <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                               <div>
-                                <p className="text-sm font-semibold text-foreground">
-                                  {currentAssignment.deliveryMan.fullName}
-                                </p>
+                                <h3 className="text-xs font-semibold text-muted-foreground">
+                                  {t("detail.legalConsentTitle")}
+                                </h3>
                                 <p className="mt-1 text-xs text-muted-foreground">
-                                  {currentAssignment.deliveryMan.phone}
-                                  {currentAssignment.deliveryMan.employeeCode
-                                    ? ` - ${currentAssignment.deliveryMan.employeeCode}`
-                                    : ""}
+                                  {t("detail.legalConsentHint")}
                                 </p>
                               </div>
-                              <AssignmentStatusBadge
-                                status={currentAssignment.status}
+                              {orderDetail.termsAcceptedAt &&
+                              orderDetail.privacyPolicyAcceptedAt ? (
+                                <span className="inline-flex w-fit items-center rounded-full bg-emerald-100 px-3 py-1 text-[11px] font-semibold text-emerald-800">
+                                  {t("detail.consentAccepted")}
+                                </span>
+                              ) : (
+                                <span className="inline-flex w-fit items-center rounded-full bg-amber-100 px-3 py-1 text-[11px] font-semibold text-amber-800">
+                                  {t("detail.consentNotRecorded")}
+                                </span>
+                              )}
+                            </div>
+
+                            <div className="mt-3 grid gap-2 sm:grid-cols-2">
+                              <div className="rounded-xl bg-card px-3 py-2.5">
+                                <p className="text-xs font-medium text-foreground">
+                                  {t("detail.termsConsent")}
+                                </p>
+                                <p className="mt-1 text-[11px] text-muted-foreground">
+                                  {orderDetail.termsAcceptedAt
+                                    ? t("detail.acceptedAt", {
+                                        date: formatDateTime(
+                                          orderDetail.termsAcceptedAt,
+                                        ),
+                                      })
+                                    : t("detail.notRecorded")}
+                                </p>
+                              </div>
+                              <div className="rounded-xl bg-card px-3 py-2.5">
+                                <p className="text-xs font-medium text-foreground">
+                                  {t("detail.privacyConsent")}
+                                </p>
+                                <p className="mt-1 text-[11px] text-muted-foreground">
+                                  {orderDetail.privacyPolicyAcceptedAt
+                                    ? t("detail.acceptedAt", {
+                                        date: formatDateTime(
+                                          orderDetail.privacyPolicyAcceptedAt,
+                                        ),
+                                      })
+                                    : t("detail.notRecorded")}
+                                </p>
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      </details>
+                    </TabsContent>
+                    <TabsContent value="order" className="m-0 space-y-5">
+                      {" "}
+                      {/* 4. Order meta */}
+                      <div className="rounded-2xl bg-muted/30 p-4">
+                        <h3 className="mb-3 text-xs font-semibold text-muted-foreground">
+                          {t("detail.orderStatusTitle")}
+                        </h3>
+                        <div className="grid gap-3 sm:grid-cols-2">
+                          <fieldset
+                            className="min-w-0 space-y-4 rounded-xl border border-border bg-card p-4 sm:col-span-2"
+                            aria-label={t("detail.orderStatusLabel")}
+                            aria-describedby="order-status-flow-help"
+                          >
+                            <div className="flex flex-wrap items-center justify-between gap-3">
+                              <div className="flex items-center gap-2 text-sm">
+                                <CircleCheck
+                                  size={18}
+                                  className="shrink-0 text-primary"
+                                  aria-hidden="true"
+                                />
+                                <span className="text-muted-foreground">
+                                  {t("detail.statusFlow.current")}
+                                </span>
+                                <strong className="font-semibold text-foreground">
+                                  {t(`status.${orderDetail.status}`)}
+                                </strong>
+                              </div>
+                              <span className="rounded-full bg-muted px-2.5 py-1 text-[11px] text-muted-foreground">
+                                {t("detail.statusFlow.saveHint")}
+                              </span>
+                            </div>
+                            <p
+                              id="order-status-flow-help"
+                              className="text-xs leading-relaxed text-muted-foreground"
+                            >
+                              {t("detail.statusFlow.help")}
+                            </p>
+                            <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
+                              {(
+                                [
+                                  "PENDING",
+                                  "CONFIRMED",
+                                  "PROCESSING",
+                                  "SHIPPED",
+                                  "DELIVERED",
+                                ] as const
+                              ).map((status, index) => {
+                                const allowed = canTransitionOrderStatus(
+                                  orderDetail.status,
+                                  status,
+                                );
+                                const current = orderDetail.status === status;
+                                const selected = editOrderStatus === status;
+                                const label = current
+                                  ? "current"
+                                  : !allowed
+                                    ? "locked"
+                                    : selected
+                                      ? "selected"
+                                      : "available";
+                                return (
+                                  <button
+                                    key={status}
+                                    type="button"
+                                    data-order-status={status}
+                                    disabled={!allowed || saving}
+                                    aria-pressed={selected}
+                                    aria-label={`${t(`status.${status}`)}, ${t(`detail.statusFlow.${label}`)}`}
+                                    onClick={() => {
+                                      if (allowed) {
+                                        setEditOrderStatus(status);
+                                        setErrorOpen(false);
+                                      }
+                                    }}
+                                    className={`min-w-0 rounded-lg border p-3 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 motion-reduce:transition-none ${!allowed ? "cursor-not-allowed border-dashed border-border bg-muted/60 text-muted-foreground" : selected ? "border-primary bg-primary/10 text-primary ring-1 ring-primary" : "border-primary/30 bg-background text-foreground hover:border-primary hover:bg-primary/5"}`}
+                                  >
+                                    <span className="mb-3 flex items-center justify-between gap-1">
+                                      {!allowed ? (
+                                        <LockKeyhole
+                                          size={16}
+                                          aria-hidden="true"
+                                        />
+                                      ) : selected ? (
+                                        <Check size={16} aria-hidden="true" />
+                                      ) : (
+                                        <span
+                                          className="flex size-4 items-center justify-center rounded-full border border-current text-[10px]"
+                                          aria-hidden="true"
+                                        >
+                                          {index + 1}
+                                        </span>
+                                      )}
+                                      {index < 4 && (
+                                        <ArrowRight
+                                          size={13}
+                                          className="opacity-50"
+                                          aria-hidden="true"
+                                        />
+                                      )}
+                                    </span>
+                                    <span className="block break-words text-xs font-semibold">
+                                      {t(`status.${status}`)}
+                                    </span>
+                                    <span
+                                      className={`mt-1.5 inline-flex rounded px-1.5 py-0.5 text-[10px] font-medium ${!allowed ? "bg-muted text-muted-foreground" : selected ? "bg-primary text-primary-foreground" : "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"}`}
+                                    >
+                                      {t(`detail.statusFlow.${label}`)}
+                                    </span>
+                                  </button>
+                                );
+                              })}
+                            </div>
+                            <div className="border-t border-border pt-3">
+                              <p className="mb-2 text-xs font-medium text-muted-foreground">
+                                {t("detail.statusFlow.otherActions")}
+                              </p>
+                              <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                                {(
+                                  [
+                                    "FAILED",
+                                    "CANCELLED",
+                                    "RETURNED",
+                                    "REFUNDED",
+                                  ] as const
+                                ).map((status) => {
+                                  const allowed = canTransitionOrderStatus(
+                                    orderDetail.status,
+                                    status,
+                                  );
+                                  const selected = editOrderStatus === status;
+                                  const label =
+                                    orderDetail.status === status
+                                      ? "current"
+                                      : !allowed
+                                        ? "locked"
+                                        : selected
+                                          ? "selected"
+                                          : "available";
+                                  return (
+                                    <button
+                                      key={status}
+                                      type="button"
+                                      data-order-status={status}
+                                      disabled={!allowed || saving}
+                                      aria-pressed={selected}
+                                      onClick={() => {
+                                        if (allowed) {
+                                          setEditOrderStatus(status);
+                                          setErrorOpen(false);
+                                        }
+                                      }}
+                                      className={`flex min-w-0 items-start gap-2 rounded-lg border p-2.5 text-left text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 ${!allowed ? "cursor-not-allowed border-dashed border-border bg-muted/60 text-muted-foreground" : selected ? "border-primary bg-primary/10 text-primary ring-1 ring-primary" : "border-amber-500/40 bg-amber-500/5 text-foreground hover:bg-amber-500/10"}`}
+                                    >
+                                      {!allowed ? (
+                                        <LockKeyhole
+                                          size={14}
+                                          className="mt-0.5 shrink-0"
+                                          aria-hidden="true"
+                                        />
+                                      ) : selected ? (
+                                        <Check
+                                          size={14}
+                                          className="mt-0.5 shrink-0"
+                                          aria-hidden="true"
+                                        />
+                                      ) : (
+                                        <ArrowRight
+                                          size={14}
+                                          className="mt-0.5 shrink-0"
+                                          aria-hidden="true"
+                                        />
+                                      )}
+                                      <span className="min-w-0">
+                                        <span className="block break-words font-medium">
+                                          {t(`status.${status}`)}
+                                        </span>
+                                        <span className="mt-1 block text-[10px]">
+                                          {t(`detail.statusFlow.${label}`)}
+                                        </span>
+                                      </span>
+                                    </button>
+                                  );
+                                })}
+                              </div>
+                            </div>
+                            <div
+                              role="status"
+                              aria-live="polite"
+                              className={`rounded-lg px-3 py-2.5 text-xs leading-relaxed ${editOrderStatus !== orderDetail.status ? "bg-primary/10 font-medium text-primary" : "bg-muted/60 text-muted-foreground"}`}
+                            >
+                              {editOrderStatus !== orderDetail.status ? (
+                                <span className="flex flex-wrap items-center gap-2">
+                                  <span>
+                                    {t(`status.${orderDetail.status}`)}
+                                  </span>
+                                  <ArrowRight size={14} aria-hidden="true" />
+                                  <strong>
+                                    {t(`status.${editOrderStatus}`)}
+                                  </strong>
+                                  <span>
+                                    {t("detail.statusFlow.pendingSave")}
+                                  </span>
+                                </span>
+                              ) : (
+                                t(
+                                  ORDER_STATUS_TRANSITIONS[orderDetail.status]
+                                    .length
+                                    ? "detail.statusFlow.ready"
+                                    : "detail.statusFlow.terminal",
+                                )
+                              )}
+                            </div>
+                          </fieldset>
+                          <div className="space-y-1 text-xs">
+                            <p className="text-muted-foreground">
+                              {t("detail.paymentStatusLabel")}
+                            </p>
+                            <select
+                              aria-label={t("detail.paymentStatusLabel")}
+                              value={editPaymentStatus}
+                              onChange={(e) =>
+                                setEditPaymentStatus(
+                                  e.target.value as PaymentStatusType,
+                                )
+                              }
+                              className="w-full rounded-xl border border-border bg-card px-2 py-2 text-xs"
+                            >
+                              <option value="PAID">
+                                {t("paymentStatus.PAID")}
+                              </option>
+                              <option value="UNPAID">
+                                {t("paymentStatus.UNPAID")}
+                              </option>
+                              <option value="REFUNDED">
+                                {t("paymentStatus.REFUNDED")}
+                              </option>
+                            </select>
+                          </div>
+                          <div className="space-y-1 text-xs">
+                            <p className="text-muted-foreground">
+                              {t("detail.transactionIdLabel")}
+                            </p>
+                            <input
+                              aria-label={t("detail.transactionIdLabel")}
+                              value={editTransactionId}
+                              onChange={(e) =>
+                                setEditTransactionId(e.target.value)
+                              }
+                              placeholder={t("detail.transactionIdPlaceholder")}
+                              className="w-full rounded-xl border border-border bg-card px-3 py-2 text-xs outline-none"
+                            />
+                          </div>
+                        </div>
+                        <p className="mt-1 text-[10px] text-muted-foreground">
+                          {t("detail.adminOnlyNote")}
+                        </p>
+                      </div>
+                      {/* 1.5 Payment Screenshot */}
+                      {orderDetail.image && (
+                        <div className="rounded-2xl bg-muted/30 p-4">
+                          <h3 className="mb-3 text-xs font-semibold text-muted-foreground">
+                            {t("detail.paymentScreenshot")}
+                          </h3>
+
+                          <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
+                            <div className="w-full max-w-xs overflow-hidden rounded-xl border border-border bg-card shadow-sm">
+                              <img
+                                src={orderDetail.image}
+                                alt={t("detail.paymentScreenshotAlt")}
+                                className="h-full w-full max-h-72 object-contain bg-muted"
                               />
                             </div>
 
-                            <div className="mt-4 grid gap-3 md:grid-cols-2">
-                              <div className="rounded-xl border border-border bg-card px-3 py-3 text-xs text-muted-foreground">
-                                <p className="font-medium text-foreground">
-                                  {t("detail.assignedAt")}
-                                </p>
-                                <p className="mt-1">
-                                  {formatDateTime(currentAssignment.assignedAt)}
-                                </p>
-                              </div>
-                              <div className="rounded-xl border border-border bg-card px-3 py-3 text-xs text-muted-foreground">
-                                <p className="font-medium text-foreground">
-                                  {t("detail.pickupProof")}
-                                </p>
-                                <p className="mt-1">
-                                  {currentAssignment.pickupProof
-                                    ? currentAssignment.pickupProof.status
-                                    : currentAssignment.pickupProofStatus}
-                                </p>
-                                {currentAssignment.pickupProof?.confirmedAt ? (
-                                  <p className="mt-1">
-                                    {t("detail.confirmedOn", {
-                                      date: formatDateTime(
-                                        currentAssignment.pickupProof
-                                          .confirmedAt,
-                                      ),
-                                    })}
-                                  </p>
-                                ) : null}
-                                {currentAssignment.pickupProof?.imageUrl ? (
-                                  <a
-                                    href={
-                                      currentAssignment.pickupProof.imageUrl
-                                    }
-                                    target="_blank"
-                                    rel="noreferrer"
-                                    className="mt-2 inline-flex text-primary underline"
-                                  >
-                                    {t("detail.viewPickupImage")}
-                                  </a>
-                                ) : null}
-                              </div>
+                            <div className="space-y-3 text-xs text-muted-foreground">
+                              <p>{t("detail.screenshotHint")}</p>
+
+                              <a
+                                href={orderDetail.image}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="inline-flex items-center rounded-full bg-primary px-4 py-2 text-[11px] font-medium text-primary-foreground hover:bg-primary/90"
+                              >
+                                {t("detail.viewScreenshot")}
+                                <svg
+                                  className="ml-1 h-3 w-3"
+                                  viewBox="0 0 24 24"
+                                  fill="none"
+                                  stroke="currentColor"
+                                >
+                                  <path
+                                    d="M14 3h7v7"
+                                    strokeWidth="1.6"
+                                    strokeLinecap="round"
+                                    strokeLinejoin="round"
+                                  />
+                                  <path
+                                    d="M10 14L21 3"
+                                    strokeWidth="1.6"
+                                    strokeLinecap="round"
+                                  />
+                                  <path
+                                    d="M5 5h5M5 5v5M5 19h5M5 19v-5M19 19h-5M19 19v-5"
+                                    strokeWidth="1.4"
+                                    strokeLinecap="round"
+                                  />
+                                </svg>
+                              </a>
                             </div>
+                          </div>
+                        </div>
+                      )}
+                    </TabsContent>
+                    <TabsContent value="delivery" className="m-0 space-y-5">
+                      {" "}
+                      {/* 5. Shipment */}
+                      <div className="rounded-2xl bg-muted/30 p-4">
+                        <div className="mb-2 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                          <h3 className="text-xs font-semibold text-muted-foreground">
+                            {t("detail.shipmentStatusTitle")}
+                          </h3>
+                          {shipment && (
+                            <span
+                              className={`rounded-full border px-3 py-1 text-[11px] font-semibold ${shipmentBadgeClass(
+                                shipment.status,
+                              )}`}
+                            >
+                              {t("detail.currentStatus", {
+                                status: shipment.status,
+                              })}
+                            </span>
+                          )}
+                        </div>
 
-                            {currentAssignment.note ? (
-                              <div className="mt-3 rounded-xl border border-border bg-card px-3 py-3 text-xs text-muted-foreground">
-                                <p className="font-medium text-foreground">
-                                  {t("detail.assignmentNote")}
-                                </p>
-                                <p className="mt-1">{currentAssignment.note}</p>
-                              </div>
-                            ) : null}
+                        {!shipment && (
+                          <p className="mb-3 text-[11px] text-muted-foreground">
+                            {t("detail.noShipmentHint")}
+                          </p>
+                        )}
 
-                            {currentAssignment.rejectionReason ? (
-                              <div className="mt-3 rounded-xl border border-destructive/20 bg-destructive/10 px-3 py-3 text-xs text-destructive">
-                                <p className="font-medium">
-                                  {t("detail.rejectionReason")}
-                                </p>
-                                <p className="mt-1">
-                                  {currentAssignment.rejectionReason}
-                                </p>
-                              </div>
+                        <div className="grid gap-3 sm:grid-cols-2">
+                          <div className="space-y-1 text-xs">
+                            <p className="text-muted-foreground">
+                              {t("detail.warehouseLabel")}
+                            </p>
+                            <select
+                              aria-label={t("detail.warehouseLabel")}
+                              value={editWarehouseId}
+                              onChange={(e) =>
+                                setEditWarehouseId(e.target.value)
+                              }
+                              className="w-full rounded-xl border border-border bg-card px-2 py-2 text-xs"
+                            >
+                              <option value="">
+                                {t("detail.selectWarehouse")}
+                              </option>
+                              {warehouses.map((warehouse) => {
+                                const selectable = isWarehouseSelectable(
+                                  warehouse.id,
+                                );
+                                return (
+                                  <option
+                                    key={warehouse.id}
+                                    value={warehouse.id}
+                                    disabled={!selectable}
+                                  >
+                                    {warehouse.name} ({warehouse.code})
+                                    {warehouseStockLabel(warehouse)}
+                                  </option>
+                                );
+                              })}
+                            </select>
+                            {warehouseStock?.requiresStock ? (
+                              <p className="text-[10px] text-muted-foreground">
+                                {t("detail.warehouseStockHint")}
+                              </p>
                             ) : null}
                           </div>
 
-                          <div className="rounded-xl border border-border bg-background p-4">
-                            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">
-                              {t("detail.recentAssignmentLogs")}
+                          <div className="space-y-1 text-xs">
+                            <p className="text-muted-foreground">
+                              {t("detail.courierLabel")}
                             </p>
-                            {currentAssignment.logs.length > 0 ? (
-                              <div className="mt-3 space-y-3">
-                                {currentAssignment.logs.map((log) => (
-                                  <div
-                                    key={log.id}
-                                    className="rounded-xl border border-border bg-card px-3 py-3 text-xs text-muted-foreground"
-                                  >
-                                    <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
-                                      <p className="font-medium text-foreground">
-                                        {log.fromStatus
-                                          ? `${ASSIGNMENT_STATUS_LABELS[log.fromStatus]} -> ${ASSIGNMENT_STATUS_LABELS[log.toStatus]}`
-                                          : ASSIGNMENT_STATUS_LABELS[
-                                              log.toStatus
-                                            ]}
-                                      </p>
-                                      <span>
-                                        {formatDateTime(log.createdAt)}
-                                      </span>
-                                    </div>
-                                    {log.actor?.name ? (
+                            {couriers.length > 0 ? (
+                              <select
+                                aria-label={t("detail.courierLabel")}
+                                value={editCourierId}
+                                onChange={(e) => {
+                                  const nextId = e.target.value;
+                                  setEditCourierId(nextId);
+                                  const selectedCourier = couriers.find(
+                                    (c) => String(c.id) === nextId,
+                                  );
+                                  setEditCourier(selectedCourier?.name || "");
+                                }}
+                                className="w-full rounded-xl border border-border bg-card px-2 py-2 text-xs"
+                              >
+                                <option value="">
+                                  {t("detail.selectCourier")}
+                                </option>
+                                {couriers
+                                  .filter((c) => c.isActive)
+                                  .map((courier) => (
+                                    <option key={courier.id} value={courier.id}>
+                                      {courier.name} ({courier.type})
+                                    </option>
+                                  ))}
+                              </select>
+                            ) : (
+                              <input
+                                aria-label={t("detail.courierLabel")}
+                                value={editCourier}
+                                onChange={(e) => setEditCourier(e.target.value)}
+                                placeholder={t("detail.courierPlaceholder")}
+                                className="w-full rounded-xl border border-border bg-card px-3 py-2 text-xs outline-none"
+                              />
+                            )}
+                          </div>
+
+                          <div className="space-y-1 text-xs">
+                            <p className="text-muted-foreground">
+                              {t("detail.trackingNumberLabel")}
+                            </p>
+                            <input
+                              aria-label={t("detail.trackingNumberLabel")}
+                              value={editTrackingNumber}
+                              onChange={(e) =>
+                                setEditTrackingNumber(e.target.value)
+                              }
+                              placeholder={t("detail.trackingPlaceholder")}
+                              className="w-full rounded-xl border border-border bg-card px-3 py-2 text-xs outline-none"
+                            />
+                          </div>
+                          <div className="space-y-1 text-xs">
+                            <p className="text-muted-foreground">
+                              {t("detail.shipmentStatusLabel")}
+                            </p>
+                            <select
+                              aria-label={t("detail.shipmentStatusLabel")}
+                              value={editShipmentStatus}
+                              disabled={!shipment || saving}
+                              onChange={(e) =>
+                                setEditShipmentStatus(
+                                  e.target.value as ShipmentStatusType,
+                                )
+                              }
+                              className="w-full rounded-xl border border-border bg-card px-2 py-2 text-xs"
+                            >
+                              <option value="PENDING">
+                                {t("shipmentStatus.PENDING")}
+                              </option>
+                              <option value="ASSIGNED">
+                                {t("shipmentStatus.ASSIGNED")}
+                              </option>
+                              <option value="IN_TRANSIT">
+                                {t("shipmentStatus.IN_TRANSIT")}
+                              </option>
+                              <option value="OUT_FOR_DELIVERY">
+                                {t("shipmentStatus.OUT_FOR_DELIVERY")}
+                              </option>
+                              <option value="DELIVERED">
+                                {t("shipmentStatus.DELIVERED")}
+                              </option>
+                              <option value="FAILED">
+                                {t("shipmentStatus.FAILED")}
+                              </option>
+                              <option value="RETURNED">
+                                {t("shipmentStatus.RETURNED")}
+                              </option>
+                              <option value="CANCELLED">
+                                {t("shipmentStatus.CANCELLED")}
+                              </option>
+                            </select>
+                          </div>
+                        </div>
+
+                        <div className="mt-3 grid gap-3 md:grid-cols-3">
+                          <div className="space-y-1 text-xs">
+                            <p className="text-muted-foreground">
+                              {t("detail.expectedDate")}
+                            </p>
+                            <input
+                              type="date"
+                              aria-label={t("detail.expectedDate")}
+                              value={editExpectedDate}
+                              onChange={(e) =>
+                                setEditExpectedDate(e.target.value)
+                              }
+                              className="w-full rounded-xl border border-border bg-card px-3 py-2 text-xs outline-none"
+                            />
+                          </div>
+                          <div className="space-y-1 text-xs">
+                            <p className="text-muted-foreground">
+                              {t("detail.deliveredDate")}
+                            </p>
+                            <input
+                              type="date"
+                              aria-label={t("detail.deliveredDate")}
+                              value={editDeliveredDate}
+                              onChange={(e) =>
+                                setEditDeliveredDate(e.target.value)
+                              }
+                              className="w-full rounded-xl border border-border bg-card px-3 py-2 text-xs outline-none"
+                            />
+                          </div>
+                          {shipment && (
+                            <div className="space-y-1 text-xs text-muted-foreground">
+                              <p>{t("detail.createdAt")}</p>
+                              <p className="rounded-xl bg-card px-3 py-2 text-[11px]">
+                                {formatDate(shipment.createdAt || "")}
+                              </p>
+                            </div>
+                          )}
+                        </div>
+
+                        {shipment && (
+                          <div className="mt-3 grid gap-3 md:grid-cols-2 text-xs text-muted-foreground">
+                            <div className="rounded-xl bg-card px-3 py-2">
+                              {t("detail.courierStatus")}{" "}
+                              {shipment.courierStatus || "-"}
+                            </div>
+                            <div className="rounded-xl bg-card px-3 py-2">
+                              {t("detail.lastSynced")}{" "}
+                              {formatDate(shipment.lastSyncedAt || "") || "-"}
+                            </div>
+                            <div className="rounded-xl bg-card px-3 py-2">
+                              {t("detail.externalId")}{" "}
+                              {shipment.externalId || "-"}
+                            </div>
+                            <div className="rounded-xl bg-card px-3 py-2">
+                              {t("detail.trackingUrl")}{" "}
+                              {shipment.trackingUrl ? (
+                                <a
+                                  href={shipment.trackingUrl}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                  className="text-primary underline"
+                                >
+                                  {t("detail.open")}
+                                </a>
+                              ) : (
+                                "-"
+                              )}
+                            </div>
+                          </div>
+                        )}
+
+                        <div className="mt-4 rounded-2xl border border-border bg-card p-4">
+                          <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
+                            <div>
+                              <h4 className="text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+                                {t("detail.deliveryManAssignmentTitle")}
+                              </h4>
+                              <p className="mt-1 text-xs text-muted-foreground">
+                                {t("detail.deliveryManAssignmentHint")}
+                              </p>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => setAssignModalOpen(true)}
+                              disabled={!shipment}
+                              className="btn-primary rounded-full px-4 py-2 text-xs font-medium disabled:cursor-not-allowed disabled:opacity-60"
+                            >
+                              {currentAssignment
+                                ? t("detail.reassignDeliveryMan")
+                                : t("detail.assignDeliveryMan")}
+                            </button>
+                          </div>
+
+                          {!shipment ? (
+                            <div className="mt-4 rounded-xl border border-dashed border-border bg-background px-4 py-4 text-xs text-muted-foreground">
+                              {t("detail.createShipmentFirst")}
+                            </div>
+                          ) : currentAssignment ? (
+                            <div className="mt-4 grid gap-4 lg:grid-cols-[1.2fr,0.8fr]">
+                              <div className="rounded-xl border border-border bg-background p-4">
+                                <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                                  <div>
+                                    <p className="text-sm font-semibold text-foreground">
+                                      {currentAssignment.deliveryMan.fullName}
+                                    </p>
+                                    <p className="mt-1 text-xs text-muted-foreground">
+                                      {currentAssignment.deliveryMan.phone}
+                                      {currentAssignment.deliveryMan
+                                        .employeeCode
+                                        ? ` - ${currentAssignment.deliveryMan.employeeCode}`
+                                        : ""}
+                                    </p>
+                                  </div>
+                                  <AssignmentStatusBadge
+                                    status={currentAssignment.status}
+                                  />
+                                </div>
+
+                                <div className="mt-4 grid gap-3 md:grid-cols-2">
+                                  <div className="rounded-xl border border-border bg-card px-3 py-3 text-xs text-muted-foreground">
+                                    <p className="font-medium text-foreground">
+                                      {t("detail.assignedAt")}
+                                    </p>
+                                    <p className="mt-1">
+                                      {formatDateTime(
+                                        currentAssignment.assignedAt,
+                                      )}
+                                    </p>
+                                  </div>
+                                  <div className="rounded-xl border border-border bg-card px-3 py-3 text-xs text-muted-foreground">
+                                    <p className="font-medium text-foreground">
+                                      {t("detail.pickupProof")}
+                                    </p>
+                                    <p className="mt-1">
+                                      {currentAssignment.pickupProof
+                                        ? currentAssignment.pickupProof.status
+                                        : currentAssignment.pickupProofStatus}
+                                    </p>
+                                    {currentAssignment.pickupProof
+                                      ?.confirmedAt ? (
                                       <p className="mt-1">
-                                        {t("detail.logBy", {
-                                          name: log.actor.name,
+                                        {t("detail.confirmedOn", {
+                                          date: formatDateTime(
+                                            currentAssignment.pickupProof
+                                              .confirmedAt,
+                                          ),
                                         })}
                                       </p>
                                     ) : null}
-                                    {log.note ? (
-                                      <p className="mt-2 rounded-lg border border-border bg-background px-2 py-2">
-                                        {log.note}
+                                    {currentAssignment.pickupProof?.imageUrl ? (
+                                      <a
+                                        href={
+                                          currentAssignment.pickupProof.imageUrl
+                                        }
+                                        target="_blank"
+                                        rel="noreferrer"
+                                        className="mt-2 inline-flex text-primary underline"
+                                      >
+                                        {t("detail.viewPickupImage")}
+                                      </a>
+                                    ) : null}
+                                  </div>
+                                </div>
+
+                                {currentAssignment.note ? (
+                                  <div className="mt-3 rounded-xl border border-border bg-card px-3 py-3 text-xs text-muted-foreground">
+                                    <p className="font-medium text-foreground">
+                                      {t("detail.assignmentNote")}
+                                    </p>
+                                    <p className="mt-1">
+                                      {currentAssignment.note}
+                                    </p>
+                                  </div>
+                                ) : null}
+
+                                {currentAssignment.rejectionReason ? (
+                                  <div className="mt-3 rounded-xl border border-destructive/20 bg-destructive/10 px-3 py-3 text-xs text-destructive">
+                                    <p className="font-medium">
+                                      {t("detail.rejectionReason")}
+                                    </p>
+                                    <p className="mt-1">
+                                      {currentAssignment.rejectionReason}
+                                    </p>
+                                  </div>
+                                ) : null}
+                              </div>
+
+                              <div className="rounded-xl border border-border bg-background p-4">
+                                <p className="text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+                                  {t("detail.recentAssignmentLogs")}
+                                </p>
+                                {currentAssignment.logs.length > 0 ? (
+                                  <div className="mt-3 space-y-3">
+                                    {currentAssignment.logs.map((log) => (
+                                      <div
+                                        key={log.id}
+                                        className="rounded-xl border border-border bg-card px-3 py-3 text-xs text-muted-foreground"
+                                      >
+                                        <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
+                                          <p className="font-medium text-foreground">
+                                            {log.fromStatus
+                                              ? `${ASSIGNMENT_STATUS_LABELS[log.fromStatus]} -> ${ASSIGNMENT_STATUS_LABELS[log.toStatus]}`
+                                              : ASSIGNMENT_STATUS_LABELS[
+                                                  log.toStatus
+                                                ]}
+                                          </p>
+                                          <span>
+                                            {formatDateTime(log.createdAt)}
+                                          </span>
+                                        </div>
+                                        {log.actor?.name ? (
+                                          <p className="mt-1">
+                                            {t("detail.logBy", {
+                                              name: log.actor.name,
+                                            })}
+                                          </p>
+                                        ) : null}
+                                        {log.note ? (
+                                          <p className="mt-2 rounded-lg border border-border bg-background px-2 py-2">
+                                            {log.note}
+                                          </p>
+                                        ) : null}
+                                      </div>
+                                    ))}
+                                  </div>
+                                ) : (
+                                  <p className="mt-3 text-xs text-muted-foreground">
+                                    {t("detail.noAssignmentHistory")}
+                                  </p>
+                                )}
+                              </div>
+                            </div>
+                          ) : (
+                            <div className="mt-4 rounded-xl border border-dashed border-border bg-background px-4 py-4 text-xs text-muted-foreground">
+                              {t("detail.noDeliveryManAssigned")}
+                            </div>
+                          )}
+                        </div>
+
+                        {shipment && (
+                          <div className="mt-4 rounded-2xl border border-border bg-card p-4 shadow-sm">
+                            <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
+                              <div>
+                                <h4 className="delivery-proof-header text-xs font-semibold uppercase tracking-[0.18em]">
+                                  {t("detail.deliveryProofFlow")}
+                                </h4>
+                                <p className="mt-1 text-xs text-muted-foreground">
+                                  {t("detail.deliveryProofHint")}
+                                </p>
+                              </div>
+                              <div className="delivery-pin-container rounded-xl border border-border px-3 py-2 text-right shadow-sm">
+                                <p className="delivery-pin-label text-[10px] uppercase tracking-[0.18em]">
+                                  {t("detail.deliveryPin")}
+                                </p>
+                                <p className="delivery-pin-value mt-1 font-mono text-sm font-semibold">
+                                  {shipment.deliveryConfirmationPin ||
+                                    t("detail.pinWillGenerate")}
+                                </p>
+                              </div>
+                            </div>
+
+                            <div className="mt-3 grid gap-3 md:grid-cols-2">
+                              <div className="delivery-link-container rounded-xl border border-border px-3 py-3 shadow-sm">
+                                <p className="delivery-link-label text-[10px] uppercase tracking-[0.18em]">
+                                  {t("detail.confirmationLink")}
+                                </p>
+                                {shipment.deliveryConfirmationUrl ? (
+                                  <a
+                                    href={shipment.deliveryConfirmationUrl}
+                                    target="_blank"
+                                    rel="noreferrer"
+                                    className="delivery-link-value mt-1 block break-all text-xs font-medium underline"
+                                  >
+                                    {shipment.deliveryConfirmationUrl}
+                                  </a>
+                                ) : (
+                                  <p className="delivery-status-value mt-1 text-xs">
+                                    {t("detail.linkWillAppear")}
+                                  </p>
+                                )}
+                              </div>
+
+                              <div className="delivery-status-container rounded-xl border border-border px-3 py-3 shadow-sm">
+                                <p className="delivery-status-label text-[10px] uppercase tracking-[0.18em]">
+                                  {t("detail.customerProofStatus")}
+                                </p>
+                                {shipment.deliveryProof ? (
+                                  <div className="delivery-status-value mt-1 space-y-1 text-xs">
+                                    <p className="font-medium">
+                                      {t("detail.confirmedOn", {
+                                        date: formatDate(
+                                          shipment.deliveryProof.confirmedAt,
+                                        ),
+                                      })}
+                                    </p>
+                                    <p>{t("detail.proofChecks")}</p>
+                                    {shipment.deliveryProof.photoUrl ? (
+                                      <a
+                                        href={shipment.deliveryProof.photoUrl}
+                                        target="_blank"
+                                        rel="noreferrer"
+                                        className="inline-flex text-xs font-medium text-primary underline"
+                                      >
+                                        {t("detail.viewProofPhoto")}
+                                      </a>
+                                    ) : null}
+                                    {shipment.deliveryProof.note ? (
+                                      <p className="rounded-lg border border-border bg-card px-2 py-1 text-muted-foreground">
+                                        {shipment.deliveryProof.note}
                                       </p>
                                     ) : null}
                                   </div>
-                                ))}
+                                ) : (
+                                  <p className="mt-1 text-xs text-muted-foreground">
+                                    {t("detail.noCustomerProof")}
+                                  </p>
+                                )}
                               </div>
-                            ) : (
-                              <p className="mt-3 text-xs text-muted-foreground">
-                                {t("detail.noAssignmentHistory")}
-                              </p>
-                            )}
+                            </div>
                           </div>
-                        </div>
-                      ) : (
-                        <div className="mt-4 rounded-xl border border-dashed border-border bg-background px-4 py-4 text-xs text-muted-foreground">
-                          {t("detail.noDeliveryManAssigned")}
+                        )}
+
+                        <p className="mt-1 text-[10px] text-muted-foreground">
+                          {t("detail.shipmentAdminNote")}
+                        </p>
+                      </div>
+                    </TabsContent>
+                    <TabsContent value="refunds" className="m-0 space-y-5">
+                      {" "}
+                      {(orderDetail.refunds?.length ?? 0) > 0 && (
+                        <div className="rounded-2xl border border-amber-200 bg-amber-50/60 p-4 dark:border-amber-900 dark:bg-amber-950/20">
+                          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                            <div>
+                              <h3 className="text-sm font-semibold text-foreground">
+                                {t("refund.title")}
+                              </h3>
+                              <p className="mt-1 text-[11px] text-muted-foreground">
+                                {t("refund.description")}
+                              </p>
+                            </div>
+                            <span className="rounded-full bg-amber-100 px-3 py-1 text-[11px] font-semibold text-amber-800 dark:bg-amber-900/50 dark:text-amber-200">
+                              {t("refund.claimCount", {
+                                count: orderDetail.refunds?.length ?? 0,
+                              })}
+                            </span>
+                          </div>
+
+                          <div className="space-y-3">
+                            {orderDetail.refunds?.map((refund) => {
+                              const status = String(
+                                refund.status,
+                              ).toUpperCase();
+                              const isPending = status === "REQUESTED";
+                              const isApproved = status === "APPROVED";
+                              const statusClass =
+                                status === "COMPLETED"
+                                  ? "border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-900 dark:bg-emerald-950/30 dark:text-emerald-300"
+                                  : status === "REJECTED"
+                                    ? "border-red-200 bg-red-50 text-red-800 dark:border-red-900 dark:bg-red-950/30 dark:text-red-300"
+                                    : status === "APPROVED"
+                                      ? "border-blue-200 bg-blue-50 text-blue-800 dark:border-blue-900 dark:bg-blue-950/30 dark:text-blue-300"
+                                      : "border-amber-200 bg-card text-amber-800 dark:border-amber-900 dark:text-amber-300";
+
+                              return (
+                                <div
+                                  key={refund.id}
+                                  className={`rounded-xl border p-3 ${statusClass}`}
+                                >
+                                  <div className="flex flex-wrap items-start justify-between gap-3">
+                                    <div>
+                                      <p className="text-sm font-semibold text-foreground">
+                                        {refund.orderItem?.product?.name ||
+                                          t("refund.unknownItem")}
+                                      </p>
+                                      <p className="mt-1 text-xs text-muted-foreground">
+                                        {t("refund.summary", {
+                                          id: refund.id,
+                                          quantity: refund.quantity ?? 1,
+                                          amount: formatMoney(
+                                            Number(refund.amount),
+                                            orderDetail.currency || "BDT",
+                                          ),
+                                        })}
+                                      </p>
+                                    </div>
+                                    <span className="rounded-full border border-current/20 px-3 py-1 text-[10px] font-bold uppercase tracking-wide">
+                                      {t(`refund.status.${status}` as any)}
+                                    </span>
+                                  </div>
+
+                                  <div className="mt-3 rounded-lg bg-background/70 p-3 text-xs text-foreground">
+                                    <p className="font-semibold">
+                                      {t("refund.customerReason")}
+                                    </p>
+                                    <p className="mt-1 whitespace-pre-wrap text-muted-foreground">
+                                      {refund.reason}
+                                    </p>
+                                    <div className="mt-3 border-t border-border/60 pt-3">
+                                      <p className="font-semibold">
+                                        {t("refund.destination")}
+                                      </p>
+                                      <p className="mt-1 text-muted-foreground">
+                                        {refund.refundMethod}
+                                        {refund.refundAccount
+                                          ? ` · ${refund.refundAccount}`
+                                          : ""}
+                                      </p>
+                                    </div>
+                                  </div>
+
+                                  {isPending ? (
+                                    <div className="mt-3 space-y-2">
+                                      <label
+                                        htmlFor={`refund-note-${refund.id}`}
+                                        className="text-xs font-semibold text-foreground"
+                                      >
+                                        {t("refund.adminNoteLabel")}
+                                      </label>
+                                      <textarea
+                                        id={`refund-note-${refund.id}`}
+                                        value={refundNotes[refund.id] || ""}
+                                        onChange={(event) =>
+                                          setRefundNotes((previous) => ({
+                                            ...previous,
+                                            [refund.id]: event.target.value,
+                                          }))
+                                        }
+                                        maxLength={1000}
+                                        rows={3}
+                                        placeholder={t(
+                                          "refund.adminNotePlaceholder",
+                                        )}
+                                        className="w-full rounded-xl border border-border bg-card px-3 py-2 text-xs text-foreground outline-none focus:ring-2 focus:ring-primary/30"
+                                      />
+                                      <p className="text-[10px] text-muted-foreground">
+                                        {t("refund.rejectionNoteHint")}
+                                      </p>
+                                      <div className="flex flex-col gap-2 sm:flex-row sm:justify-end">
+                                        <button
+                                          type="button"
+                                          disabled={reviewingRefundId !== null}
+                                          onClick={() =>
+                                            void reviewRefund(
+                                              refund.id,
+                                              "REJECT",
+                                            )
+                                          }
+                                          className="rounded-full border border-red-300 px-4 py-2 text-xs font-semibold text-red-700 transition hover:bg-red-100 disabled:cursor-not-allowed disabled:opacity-50 dark:border-red-800 dark:text-red-300 dark:hover:bg-red-950"
+                                        >
+                                          {reviewingRefundId === refund.id
+                                            ? t("refund.reviewing")
+                                            : t("refund.reject")}
+                                        </button>
+                                        <button
+                                          type="button"
+                                          disabled={reviewingRefundId !== null}
+                                          onClick={() =>
+                                            void reviewRefund(
+                                              refund.id,
+                                              "ACCEPT",
+                                            )
+                                          }
+                                          className="rounded-full bg-emerald-600 px-4 py-2 text-xs font-semibold text-white transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50"
+                                        >
+                                          {reviewingRefundId === refund.id
+                                            ? t("refund.reviewing")
+                                            : t("refund.accept")}
+                                        </button>
+                                      </div>
+                                    </div>
+                                  ) : isApproved ? (
+                                    <div className="mt-3 rounded-xl border border-blue-200 bg-background/80 p-3 dark:border-blue-900">
+                                      <p className="text-xs font-semibold text-foreground">
+                                        {t("refund.paymentTitle")}
+                                      </p>
+                                      <p className="mt-1 text-[11px] text-muted-foreground">
+                                        {t("refund.paymentHint", {
+                                          method: refund.refundMethod,
+                                          account:
+                                            refund.refundAccount ||
+                                            t("refund.originalDestination"),
+                                        })}
+                                      </p>
+                                      <div className="mt-3 flex flex-col gap-2 sm:flex-row">
+                                        <input
+                                          value={
+                                            refundTransactionIds[refund.id] ||
+                                            ""
+                                          }
+                                          onChange={(event) =>
+                                            setRefundTransactionIds(
+                                              (previous) => ({
+                                                ...previous,
+                                                [refund.id]: event.target.value,
+                                              }),
+                                            )
+                                          }
+                                          maxLength={200}
+                                          placeholder={t(
+                                            "refund.transactionPlaceholder",
+                                          )}
+                                          className="min-w-0 flex-1 rounded-xl border border-border bg-card px-3 py-2 text-xs text-foreground outline-none focus:ring-2 focus:ring-primary/30"
+                                        />
+                                        <button
+                                          type="button"
+                                          disabled={reviewingRefundId !== null}
+                                          onClick={() =>
+                                            void recordRefundPayment(refund.id)
+                                          }
+                                          className="rounded-full bg-blue-600 px-4 py-2 text-xs font-semibold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
+                                        >
+                                          {reviewingRefundId === refund.id
+                                            ? t("refund.reviewing")
+                                            : t("refund.markPaid")}
+                                        </button>
+                                      </div>
+                                    </div>
+                                  ) : (
+                                    <div className="mt-3 text-xs">
+                                      {refund.adminNote && (
+                                        <p>
+                                          <span className="font-semibold">
+                                            {t("refund.adminNote")}:
+                                          </span>{" "}
+                                          {refund.adminNote}
+                                        </p>
+                                      )}
+                                      {refund.reviewedAt && (
+                                        <p className="mt-1 text-muted-foreground">
+                                          {t("refund.reviewedOn", {
+                                            date: formatDateTime(
+                                              refund.reviewedAt,
+                                            ),
+                                          })}
+                                        </p>
+                                      )}
+                                      {refund.payoutTransactionId && (
+                                        <p className="mt-1">
+                                          <span className="font-semibold">
+                                            {t("refund.transactionId")}:
+                                          </span>{" "}
+                                          {refund.payoutTransactionId}
+                                        </p>
+                                      )}
+                                      {refund.paidAt && (
+                                        <p className="mt-1 text-muted-foreground">
+                                          {t("refund.paidOn", {
+                                            date: formatDateTime(refund.paidAt),
+                                          })}
+                                        </p>
+                                      )}
+                                    </div>
+                                  )}
+                                </div>
+                              );
+                            })}
+                          </div>
                         </div>
                       )}
-                    </div>
-
-                    {shipment && (
-                      <div className="mt-4 rounded-2xl border border-border bg-card p-4 shadow-sm">
-                        <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
-                          <div>
-                            <h4 className="delivery-proof-header text-xs font-semibold uppercase tracking-[0.18em]">
-                              {t("detail.deliveryProofFlow")}
-                            </h4>
-                            <p className="mt-1 text-xs text-muted-foreground">
-                              {t("detail.deliveryProofHint")}
-                            </p>
-                          </div>
-                          <div className="delivery-pin-container rounded-xl border border-border px-3 py-2 text-right shadow-sm">
-                            <p className="delivery-pin-label text-[10px] uppercase tracking-[0.18em]">
-                              {t("detail.deliveryPin")}
-                            </p>
-                            <p className="delivery-pin-value mt-1 font-mono text-sm font-semibold">
-                              {shipment.deliveryConfirmationPin ||
-                                t("detail.pinWillGenerate")}
-                            </p>
-                          </div>
-                        </div>
-
-                        <div className="mt-3 grid gap-3 md:grid-cols-2">
-                          <div className="delivery-link-container rounded-xl border border-border px-3 py-3 shadow-sm">
-                            <p className="delivery-link-label text-[10px] uppercase tracking-[0.18em]">
-                              {t("detail.confirmationLink")}
-                            </p>
-                            {shipment.deliveryConfirmationUrl ? (
-                              <a
-                                href={shipment.deliveryConfirmationUrl}
-                                target="_blank"
-                                rel="noreferrer"
-                                className="delivery-link-value mt-1 block break-all text-xs font-medium underline"
-                              >
-                                {shipment.deliveryConfirmationUrl}
-                              </a>
-                            ) : (
-                              <p className="delivery-status-value mt-1 text-xs">
-                                {t("detail.linkWillAppear")}
-                              </p>
-                            )}
-                          </div>
-
-                          <div className="delivery-status-container rounded-xl border border-border px-3 py-3 shadow-sm">
-                            <p className="delivery-status-label text-[10px] uppercase tracking-[0.18em]">
-                              {t("detail.customerProofStatus")}
-                            </p>
-                            {shipment.deliveryProof ? (
-                              <div className="delivery-status-value mt-1 space-y-1 text-xs">
-                                <p className="font-medium">
-                                  {t("detail.confirmedOn", {
-                                    date: formatDate(
-                                      shipment.deliveryProof.confirmedAt,
-                                    ),
-                                  })}
-                                </p>
-                                <p>{t("detail.proofChecks")}</p>
-                                {shipment.deliveryProof.photoUrl ? (
-                                  <a
-                                    href={shipment.deliveryProof.photoUrl}
-                                    target="_blank"
-                                    rel="noreferrer"
-                                    className="inline-flex text-xs font-medium text-primary underline"
-                                  >
-                                    {t("detail.viewProofPhoto")}
-                                  </a>
-                                ) : null}
-                                {shipment.deliveryProof.note ? (
-                                  <p className="rounded-lg border border-border bg-card px-2 py-1 text-muted-foreground">
-                                    {shipment.deliveryProof.note}
-                                  </p>
-                                ) : null}
-                              </div>
-                            ) : (
-                              <p className="mt-1 text-xs text-muted-foreground">
-                                {t("detail.noCustomerProof")}
-                              </p>
-                            )}
-                          </div>
-                        </div>
-                      </div>
-                    )}
-
-                    <p className="mt-1 text-[10px] text-muted-foreground">
-                      {t("detail.shipmentAdminNote")}
-                    </p>
-                  </div>
-
-                  {/* unified save button */}
-                  <div className="pt-2 pb-4">
-                    <button
-                      type="button"
-                      onClick={handleSaveAll}
-                      disabled={saving}
-                      className="w-full rounded-full bg-primary px-4 py-2 text-xs font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-60"
-                    >
-                      {saving ? t("actions.saving") : t("actions.saveAll")}
-                    </button>
-                  </div>
+                    </TabsContent>
+                  </fieldset>
                 </div>
               )}
             </div>
-          </div>
-        </div>
-      )}
+            {!detailLoading && orderDetail && (
+              <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-t bg-background px-4 py-4 sm:px-6">
+                <div>
+                  <p className="text-xs text-muted-foreground">
+                    {t("detail.drawer.total")}
+                  </p>
+                  <p className="text-lg font-semibold tabular-nums">
+                    {formatMoney(
+                      Number(orderDetail.grand_total),
+                      orderDetail.currency || "BDT",
+                    )}
+                  </p>
+                </div>
+                {detailTab === "overview" && (
+                  <button
+                    type="button"
+                    onClick={() => setDetailTab("order")}
+                    className="rounded-lg bg-primary px-4 py-3 text-sm font-medium text-primary-foreground"
+                  >
+                    {t("detail.drawer.manage")}
+                  </button>
+                )}
+                {(detailTab === "order" || detailTab === "delivery") && (
+                  <button
+                    type="button"
+                    onClick={() => void handleSaveDetails()}
+                    disabled={
+                      saving ||
+                      (detailTab === "order"
+                        ? !orderHasChanges
+                        : !shipmentHasChanges)
+                    }
+                    className="rounded-lg bg-primary px-4 py-3 text-sm font-medium text-primary-foreground disabled:opacity-60"
+                  >
+                    {saving
+                      ? t("actions.saving")
+                      : detailTab === "order"
+                        ? t("detail.drawer.saveOrder")
+                        : t("detail.drawer.saveDelivery")}
+                  </button>
+                )}
+              </div>
+            )}
+          </Tabs>
+        </SheetContent>
+      </Sheet>
 
       <AssignDeliveryManModal
         open={assignModalOpen}
@@ -2937,7 +3337,7 @@ const OrderManagement = () => {
         onAssigned={handleAssigned}
       />
 
-      {successOpen && (
+      {successOpen && !detailOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
           <div className="w-full max-w-xs rounded-2xl bg-card px-5 py-4 shadow-xl border-border">
             <div className="flex items-center gap-3">
@@ -2977,7 +3377,7 @@ const OrderManagement = () => {
         </div>
       )}
 
-      {errorOpen && (
+      {errorOpen && !detailOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
           <div className="w-full max-w-xs rounded-2xl bg-card px-5 py-4 shadow-xl border-border">
             <div className="flex items-center gap-3">
@@ -3021,5 +3421,9 @@ const OrderManagement = () => {
 };
 
 export default function OrdersPage() {
-  return <Suspense><OrderManagement /></Suspense>;
+  return (
+    <Suspense>
+      <OrderManagement />
+    </Suspense>
+  );
 }
