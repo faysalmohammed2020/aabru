@@ -5,10 +5,11 @@ import { createPrismaAdapter } from "../lib/prisma-adapter.mjs";
  * The product catalog lives in prisma/aabru-seed.ts.
  * Banner data comes from lib/aabru-default-banners.ts, which is also the
  * storefront fallback when the database has no live banner for a slot.
- * Includes the mobile images from the November 29, 2026 /api/banners snapshot.
+ * Desktop and mobile images are served from public/aabru/banners.
  *
- * Idempotent: existing banners (matched by type + title) are never
- * overwritten, and only template/empty site-identity fields are replaced.
+ * Idempotent: known legacy image URLs are repaired to static paths;
+ * other existing banner content (matched by type + title) is preserved.
+ * Only template/empty site-identity fields are replaced.
  *
  *   npm run seed:aabru-site            # print what would be seeded (no DB writes)
  *   npm run seed:aabru-site -- --apply # write to DATABASE_URL
@@ -23,6 +24,11 @@ const ROOT = process.cwd();
 // Earlier seeds pointed at /api/upload/banners/*, which on Vercel resolves to
 // Blob storage where these files never existed. Map them to the static copies.
 const LEGACY_BANNER_IMAGES: Record<string, string> = {
+  "1795954690445-628831e9-Mauve-Kurta-in-a-Warm-Archway.png": "hero-men-mobile.png",
+  "1795954979360-0d67547b-ChatGPT-Image-Nov-29-2026-06_21_59-PM-5.png": "hero-women-mobile.png",
+  "1795954970027-699ef7e3-ChatGPT-Image-Nov-29-2026-06_22_00-PM-6.png": "hero-kids-mobile.png",
+  "1795955115275-57ce0169-ChatGPT-Image-Nov-28-2026-05_14_26-PM-4.png": "sale-mobile.png",
+  "1795955021309-b3ae4894-ChatGPT-Image-Nov-29-2026-06_21_57-PM-3.png": "winter-mobile.png",
   "1795864729007-7e74a544-ChatGPT-Image-Nov-28-2026-05_14_22-PM-1.png": "hero-men.png",
   "1795864735206-b658b308-ChatGPT-Image-Nov-28-2026-05_14_22-PM-1.png": "hero-men-mobile.png",
   "1795864757700-c830bcf1-ChatGPT-Image-Nov-28-2026-05_14_23-PM-2.png": "hero-women.png",
