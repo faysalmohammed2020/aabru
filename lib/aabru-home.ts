@@ -7,6 +7,7 @@ import { getEffectiveStorefrontCategoryIds } from "@/lib/category-navigation-ser
 import { getDisabledStorefrontProductTypes } from "@/lib/store-feature-gates-server";
 import { getBookProductVisibilityWhere } from "@/lib/book-product-visibility-server";
 import type { FeatureControlledProductType } from "@/lib/store-features";
+import { AABRU_DEFAULT_BANNERS } from "@/lib/aabru-default-banners";
 
 /** How many products each homepage product section shows. */
 export const NEW_ARRIVALS_LIMIT = 15; // 5 per row x 3 rows on desktop
@@ -60,12 +61,24 @@ export async function getAabruBanners() {
     banner.image?.trim() &&
     (banner.startDate === null || banner.startDate <= now) &&
     (banner.endDate === null || banner.endDate >= now));
+  const hero = live.filter(banner => banner.type === "HERO");
+  const carousel = live.filter(banner => banner.type === "BANNER1" || banner.type === "BANNER2");
+  const promotion = live.find(banner => banner.type === "PROMOTION") ?? null;
+  // Empty slots fall back to the seeded default banners.
   return {
-    hero: live.filter(banner => banner.type === "HERO"),
-    carousel: live.filter(banner => banner.type === "BANNER1" || banner.type === "BANNER2"),
-    promotion: live.find(banner => banner.type === "PROMOTION") ?? null,
+    hero: hero.length ? hero : DEFAULT_BANNERS.filter(banner => banner.type === "HERO"),
+    carousel: carousel.length ? carousel : DEFAULT_BANNERS.filter(banner => banner.type === "BANNER1" || banner.type === "BANNER2"),
+    promotion: promotion ?? DEFAULT_BANNERS.find(banner => banner.type === "PROMOTION") ?? null,
   };
 }
+
+/** Seed defaults shaped like DB banners; negative ids never collide with real rows. */
+const DEFAULT_BANNERS: AabruBanner[] = AABRU_DEFAULT_BANNERS.map((banner, index) => ({
+  ...banner,
+  id: -(index + 1),
+  startDate: null,
+  endDate: null,
+}));
 
 const readProducts = unstable_cache(
   async (kind: "new" | "best", categories: string, disabled: string, visibility: string) => {

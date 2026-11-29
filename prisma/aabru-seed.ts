@@ -1,10 +1,12 @@
 /**
- * Aabru catalog seed.
+ * Aabru product catalog seed.
  *
  * Source: public/aabru/images.csv (+ the image files in public/aabru/images).
- * Builds the category tree, products (every storefront-relevant Product field),
- * size/colour variants with warehouse stock, filterable attributes, customer
- * reviews, homepage banners and store identity.
+ * Builds the category tree, brand, products (every storefront-relevant Product
+ * field), size/colour variants with warehouse stock, filterable attributes and
+ * customer reviews.
+ *
+ * Banners and store identity live in prisma/aabru-site-seed.ts.
  *
  * Idempotent: products are keyed by SKU. Re-running refreshes product details
  * but never touches existing variants/stock (order history stays intact).
@@ -904,161 +906,6 @@ async function seedReviews(
   };
 }
 
-async function seedBanners(db: PrismaClient, catalog: CatalogItem[]) {
-  const byRoot = (root: Root) =>
-    catalog.find((item) => item.root === root && item.featured) ??
-    catalog.find((item) => item.root === root);
-  const men = byRoot("men"),
-    women = byRoot("women"),
-    girls = byRoot("girls"),
-    boys = byRoot("boys");
-  const banners = [
-    men && {
-      type: "HERO",
-      position: 1,
-      title: "The Eid Panjabi Edit",
-      subtitle: "New season 2026",
-      description:
-        "Handpicked panjabi and ethnic wear for Jummah, Eid and every celebration.",
-      buttonText: "Shop men",
-      buttonLink: "/ecommerce/collections/men",
-      image:
-        "/api/upload/banners/1795864729007-7e74a544-ChatGPT-Image-Nov-28-2026-05_14_22-PM-1.png",
-      mobileImage:
-        "/api/upload/banners/1795864735206-b658b308-ChatGPT-Image-Nov-28-2026-05_14_22-PM-1.png",
-    },
-    women && {
-      type: "HERO",
-      position: 2,
-      title: "Modesty, beautifully redefined",
-      subtitle: "Women's collection",
-      description:
-        "Kurti, three-piece and gowns in flowing, breathable fabrics.",
-      buttonText: "Shop women",
-      buttonLink: "/ecommerce/collections/women",
-      image:
-        "/api/upload/banners/1795864757700-c830bcf1-ChatGPT-Image-Nov-28-2026-05_14_23-PM-2.png",
-      mobileImage:
-        "/api/upload/banners/1795864763257-4a2cfd92-ChatGPT-Image-Nov-28-2026-05_14_23-PM-2.png",
-    },
-    girls && {
-      type: "HERO",
-      position: 3,
-      title: "Little ones, big celebrations",
-      subtitle: "Kids collection",
-      description: "Festive frocks, panjabi and sets for boys and girls.",
-      buttonText: "Shop kids",
-      buttonLink: "/ecommerce/collections/girls",
-      image:
-        "/api/upload/banners/1795864746630-6d0b005f-ChatGPT-Image-Nov-28-2026-05_14_24-PM-3.png",
-      mobileImage:
-        "/api/upload/banners/1795864746630-6d0b005f-ChatGPT-Image-Nov-28-2026-05_14_24-PM-3.png",
-    },
-    women && {
-      type: "BANNER1",
-      position: 1,
-      title: "Up to 30% off selected styles",
-      subtitle: "Season sale",
-      buttonText: "Shop the sale",
-      buttonLink: "/ecommerce/products?sort=popular",
-      image:
-        "/api/upload/banners/1795866125178-12ddcf36-ChatGPT-Image-Nov-28-2026-05_22_57-PM.png",
-      mobileImage:
-        "/api/upload/banners/1795866146586-240416bc-ChatGPT-Image-Nov-28-2026-05_14_28-PM-6.png",
-    },
-    boys && {
-      type: "BANNER2",
-      position: 1,
-      title: "Winter layers are here",
-      subtitle: "Outerwear",
-      buttonText: "Explore winterwear",
-      buttonLink: "/ecommerce/products?q=jacket",
-      image:
-        "/api/upload/banners/1795866061541-5b7e3902-ChatGPT-Image-Nov-28-2026-05_14_26-PM-4.png",
-      mobileImage:
-        "/api/upload/banners/1795866092481-e9fb9d35-ChatGPT-Image-Nov-28-2026-05_14_26-PM-4.png",
-    },
-    men && {
-      type: "PROMOTION",
-      position: 1,
-      title: "Free delivery on orders over ৳3,000",
-      subtitle: "Limited time",
-      description: "Nationwide delivery with easy 7-day exchange.",
-      buttonText: "Start shopping",
-      buttonLink: "/ecommerce/products",
-      image:
-        "/api/upload/banners/1795866262722-15d9883a-Lavender-Luxury-Modest-Fashion-Gift-Set.png",
-      mobileImage:
-        "/api/upload/banners/1795866301540-0348073d-Lavender-Luxury-Modest-Fashion-Gift-Set-2.png",
-    },
-  ].filter(Boolean) as Array<Prisma.BannerCreateInput>;
-  let created = 0;
-  for (const banner of banners) {
-    const existing = await db.banner.findFirst({
-      where: { type: banner.type, title: banner.title },
-      select: { id: true },
-    });
-    if (existing) continue; // never overwrite banners edited in admin
-    await db.banner.create({
-      data: {
-        ...banner,
-        mobileImage: banner.mobileImage ?? banner.image,
-        isActive: true,
-      },
-    });
-    created++;
-  }
-  return created;
-}
-
-async function seedSiteIdentity(db: PrismaClient) {
-  const identity = {
-    siteTitle: "Aabru",
-    storeName: "Aabru",
-    storeTagline: "Modern Islamic fashion",
-    defaultSeoTitle:
-      "Aabru | Modern Islamic Fashion — Panjabi, Abaya, Three Piece & More",
-    defaultSeoDescription:
-      "Shop modest, modern fashion at Aabru: panjabi, jubba, thobe, kurti, three piece, borka, abaya and kidswear with nationwide delivery across Bangladesh.",
-    defaultSeoKeywords: [
-      "aabru",
-      "islamic fashion",
-      "panjabi",
-      "abaya",
-      "borka",
-      "three piece",
-      "kurti",
-      "modest fashion bangladesh",
-    ],
-    logo: "/aabru/logo.png",
-    favicon: "/aabru/logo.png",
-    storeType: "FASHION",
-    currency: "BDT",
-    locale: "en-BD",
-    timezone: "Asia/Dhaka",
-    footerDescription:
-      "Modern Islamic fashion crafted with modesty, comfort and grace.",
-  };
-  const settings = await db.sitesettings.findFirst({ orderBy: { id: "asc" } });
-  if (!settings) {
-    await db.sitesettings.create({ data: identity });
-    return "created";
-  }
-  // Only replace template/empty identity; keep anything an admin customised.
-  const isTemplate = (value: string | null) =>
-    !value || /centro|boed|e-commerce/i.test(value);
-  const data = Object.fromEntries(
-    Object.entries(identity).filter(([key]) => {
-      const current = (settings as Record<string, unknown>)[key];
-      if (Array.isArray(current)) return current.length === 0;
-      return typeof current !== "string" || isTemplate(current);
-    }),
-  );
-  if (Object.keys(data).length)
-    await db.sitesettings.update({ where: { id: settings.id }, data });
-  return `updated ${Object.keys(data).length} fields`;
-}
-
 async function importCatalog(db: PrismaClient, catalog: CatalogItem[]) {
   const categoryIds = await ensureCategories(db, catalog);
   const brand = await db.brand.upsert({
@@ -1282,8 +1129,6 @@ export async function seedAabru(options: { apply?: boolean } = {}) {
   try {
     const result = await importCatalog(db, catalog);
     const reviews = await seedReviews(db, catalog, result.productIds);
-    const banners = await seedBanners(db, catalog);
-    const identity = await seedSiteIdentity(db);
     console.log(
       JSON.stringify(
         {
@@ -1293,8 +1138,6 @@ export async function seedAabru(options: { apply?: boolean } = {}) {
           hiddenTemplateCategories: result.hiddenTemplateCategories,
           vatClassLinked: result.vatClassLinked,
           ...reviews,
-          bannersCreated: banners,
-          siteSettings: identity,
         },
         null,
         2,
