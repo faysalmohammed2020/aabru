@@ -255,28 +255,6 @@
 .aabru-review figcaption a { font-size: 12px; color: var(--a-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .aabru-review figcaption a:hover { color: var(--a-brand); }
 
-/* About */
-.aabru-about { background: linear-gradient(180deg, var(--a-surface), var(--a-light)); }
-.aabru-about-inner { display: grid; grid-template-columns: 1fr 1.1fr; gap: clamp(32px, 6vw, 96px); align-items: center; }
-.aabru-about-visual { position: relative; }
-.aabru-about-arch { aspect-ratio: 4 / 5; max-width: 480px; margin-inline: auto; border-radius: 999px 999px 28px 28px; background:
-  radial-gradient(circle at 50% 30%, rgb(255 255 255 / .9) 0 22%, transparent 23%),
-  repeating-conic-gradient(from 22.5deg at 50% 30%, rgb(170 0 131 / .07) 0 12.5%, transparent 0 25%),
-  linear-gradient(170deg, #f0d6ec 0%, #d9d3e1 100%);
-  display: flex; align-items: flex-start; justify-content: center; padding-top: 22%; border: 1px solid var(--a-border); box-shadow: var(--a-shadow); position: relative; overflow: hidden; }
-.aabru-about-arch::before { content: ""; position: absolute; inset: 14px; border-radius: 999px 999px 20px 20px; border: 1px solid rgb(170 0 131 / .25); }
-.aabru-about-arch img { width: 46%; position: relative; }
-.aabru-about-stat { position: absolute; right: max(0px, calc(50% - 300px)); bottom: 8%; display: grid; gap: 2px; padding: 16px 20px; border-radius: var(--a-radius); background: #fff; box-shadow: var(--a-shadow); }
-.aabru-about-stat strong { color: var(--a-brand); font-family: var(--font-editorial-serif), Georgia, serif; font-size: 22px; font-weight: 600; }
-.aabru-about-stat span { font-size: 12px; color: var(--a-muted); }
-.aabru-about-copy h2 { font-family: var(--font-editorial-serif), Georgia, serif; font-size: clamp(34px, 4vw, 56px); line-height: 1.04; font-weight: 500; color: var(--a-strong); margin: 14px 0 18px; }
-.aabru-about-copy > p { font-size: 16px; line-height: 1.75; margin: 0 0 26px; max-width: 58ch; }
-.aabru-values { list-style: none; padding: 0; margin: 0 0 30px; display: grid; gap: 16px; }
-.aabru-values li { display: flex; gap: 14px; align-items: flex-start; }
-.aabru-values li > span { width: 44px; height: 44px; border-radius: 12px; display: flex; align-items: center; justify-content: center; background: #fff; color: var(--a-brand); border: 1px solid var(--a-border); flex-shrink: 0; }
-.aabru-values strong { display: block; color: var(--a-strong); font-size: 15px; }
-.aabru-values p { margin: 2px 0 0; font-size: 14px; color: var(--a-muted); }
-
 /* =====================================================================
    FOOTER
    ===================================================================== */
@@ -418,8 +396,6 @@
   .aabru-toolbar-count { display: none; }
   .aabru-hero-fallback .aabru-container { grid-template-columns: 1fr; }
   .aabru-hero-fallback-art { min-height: 260px; }
-  .aabru-about-inner { grid-template-columns: 1fr; }
-  .aabru-about-arch { max-width: 360px; }
   .aabru-promises .aabru-container { grid-template-columns: repeat(2, 1fr); }
   .aabru-slider-arrow { display: none; }
 }
@@ -460,5 +436,5 @@
    ===================================================================== */
 .dark .aabru-store { --a-muted: #a99fb6; }
 .dark .aabru-header, .dark .aabru-mega, .dark .aabru-search, .dark .aabru-drawer-panel, .dark .aabru-footer, .dark .aabru-filter-aside, .dark .aabru-review, .dark .aabru-empty, .dark .aabru-filter-panel { background: #1f1826; }
-.dark .aabru-chips a, .dark .aabru-sort select, .dark .aabru-filter-trigger, .dark .aabru-pagination > a, .dark .aabru-pagination > span, .dark .aabru-pill-check span, .dark .aabru-chip:not(.aabru-chip-brand):not(.aabru-chip-dark), .dark .aabru-card-fav, .dark .aabru-values li > span, .dark .aabru-about-stat, .dark .aabru-promises span { background: #2a2232; color: var(--a-strong); }
+.dark .aabru-chips a, .dark .aabru-sort select, .dark .aabru-filter-trigger, .dark .aabru-pagination > a, .dark .aabru-pagination > span, .dark .aabru-pill-check span, .dark .aabru-chip:not(.aabru-chip-brand):not(.aabru-chip-dark), .dark .aabru-card-fav, .dark .aabru-promises span { background: #2a2232; color: var(--a-strong); }
 .dark .aabru-logo img, .dark .aabru-drawer-head img, .dark .aabru-footer-brand img { filter: brightness(0) invert(1); }

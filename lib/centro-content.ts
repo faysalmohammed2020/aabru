@@ -25,25 +25,25 @@ export const centroImages = {
 export const centroStories = {
   process: {
     eyebrow: "DESIGN & PRODUCTION", title: "From first idea to final detail.",
-    intro: "Step inside the Centro design and production process.", image: centroImages.process,
+    intro: "Step inside the Aabru design and production process.", image: centroImages.process,
     paragraphs: [
-      "Centro's design teams in Europe and Asia develop concepts around both current trends and everyday essentials. Merchandising teams coordinate development, production and delivery.",
+      "Aabru's design teams in Europe and Asia develop concepts around both current trends and everyday essentials. Merchandising teams coordinate development, production and delivery.",
       "Quality checks follow the garment from cutting and stitching to final packing. Technical teams review fit and workmanship, while compliance and logistics teams support safety standards and shipping.",
     ], source: "https://www.centro.com.bd/process",
   },
   sustainability: {
     eyebrow: "A MORE CONSIDERED FUTURE", title: "Thoughtfulness, woven in.",
-    intro: "Explore Centro’s perspective on sustainability, materials and the future of fashion.", image: centroImages.sustainability,
+    intro: "Explore Aabru’s perspective on sustainability, materials and the future of fashion.", image: centroImages.sustainability,
     paragraphs: [
-      "Sustainability is part of Centro’s story. Its sustainability programme brings attention to materials and the decisions that shape how products are developed.",
+      "Sustainability is part of Aabru’s story. Its sustainability programme brings attention to materials and the decisions that shape how products are developed.",
       "The programme also sets longer-term goals for supplier transparency, responsible chemical management and lower-carbon operations. These are company goals; individual product materials and certifications should be checked in their own details.",
     ], source: "https://www.centro.com.bd/sustainability",
   },
   cares: {
-    eyebrow: "CENTRO CARES", title: "People at the heart of it.",
-    intro: "A look beyond the collection, into the people and community around Centro.", image: centroImages.cares,
+    eyebrow: "AABRU CARES", title: "People at the heart of it.",
+    intro: "A look beyond the collection, into the people and community around Aabru.", image: centroImages.cares,
     paragraphs: [
-      "Centro Cares is Centro’s social responsibility initiative, bringing the company’s community work into focus.",
+      "Aabru Cares is Aabru’s social responsibility initiative, bringing the company’s community work into focus.",
       "Explore the people and activities behind this work on our social responsibilities page.",
     ], source: "https://www.centro.com.bd/social-responsibilities",
   },

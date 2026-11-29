@@ -1461,7 +1461,7 @@
   }
 }
 
-/* Centro: the editorial language, with a warmer palette and softer silhouettes. */
+/* Aabru: the editorial language, with a warmer palette and softer silhouettes. */
 .editorial-store{--ink:#3e3549;--muted:#7a7088;--off:#f6ecf8;--cream:#f6ecf8;--accent:#aa0083;--line:#e6dfeb;color:#5d536c}
 .editorial-announcement{justify-content:space-between;padding:0 4%;background:#2f2838;color:#fff;font-size:8px;letter-spacing:.1em;height:29px}
 .editorial-announcement>a{display:flex;align-items:center;gap:12px;font-size:8px}

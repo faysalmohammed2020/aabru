@@ -6,7 +6,7 @@ import { centroImages } from "@/lib/centro-content";
 export const metadata: Metadata = {
   title: "Leadership",
   description:
-    "Meet the people and leadership philosophy shaping Centro’s direction and work.",
+    "Meet the people and leadership philosophy shaping Aabru’s direction and work.",
   alternates: { canonical: "/ecommerce/leadership" },
 };
 
@@ -17,7 +17,7 @@ export default function LeadershipPage() {
         <span className="centro-eyebrow">THE PEOPLE / LEADERSHIP</span>
         <h1>Clear direction.<br /><em>People at the centre.</em></h1>
         <p>
-          Centro’s leadership philosophy is part of a wider story: how people,
+          Aabru’s leadership philosophy is part of a wider story: how people,
           ideas and decisions move the work forward.
         </p>
       </header>
@@ -25,7 +25,7 @@ export default function LeadershipPage() {
       <figure className="centro-page-hero centro-leadership-hero">
         <img
           src={centroImages.leadershipHero}
-          alt="Centro colleagues working together"
+          alt="Aabru colleagues working together"
         />
         <figcaption>People bring the vision to life.</figcaption>
       </figure>
@@ -34,7 +34,7 @@ export default function LeadershipPage() {
         <div className="centro-editorial-story-image centro-leadership-team-image">
           <img
             src={centroImages.leadershipTeam}
-            alt="Centro leadership team"
+            alt="Aabru leadership team"
             loading="lazy"
           />
           <span>OUR LEADERSHIP PHILOSOPHY</span>
@@ -43,7 +43,7 @@ export default function LeadershipPage() {
           <span className="centro-eyebrow">A SHARED POINT OF VIEW</span>
           <h2 id="centro-leadership-title">Leadership is<br />a team effort.</h2>
           <p>
-            Centro’s leadership story brings its visionaries and the wider team
+            Aabru’s leadership story brings its visionaries and the wider team
             into focus. Different experience and perspectives help shape a
             shared direction for the company.
           </p>
@@ -52,7 +52,7 @@ export default function LeadershipPage() {
             together, supporting colleagues and building for the long term.
           </p>
           <Link className="centro-text-link" href="/ecommerce/history">
-            Read Centro’s story <ArrowRight size={16} />
+            Read Aabru’s story <ArrowRight size={16} />
           </Link>
         </div>
       </section>
@@ -60,14 +60,14 @@ export default function LeadershipPage() {
       <section className="centro-leadership-visionaries">
         <img
           src={centroImages.leadershipVisionaries}
-          alt="Centro’s leadership team"
+          alt="Aabru’s leadership team"
           loading="lazy"
         />
       </section>
 
       <section className="centro-company-links" aria-labelledby="centro-leadership-links-title">
         <div className="centro-company-links-heading">
-          <span className="centro-eyebrow">INSIDE CENTRO</span>
+          <span className="centro-eyebrow">INSIDE AABRU</span>
           <h2 id="centro-leadership-links-title">The work behind the work.</h2>
         </div>
         <div className="centro-company-links-grid centro-leadership-links-grid">
