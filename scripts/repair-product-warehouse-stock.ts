@@ -1,9 +1,11 @@
+import "../lib/prisma-script-env.mjs";
+import { createPrismaAdapter } from "../lib/prisma-adapter.mjs";
 import { loadEnvConfig } from "@next/env";
 import { PrismaClient } from "../generated/prisma";
 import { syncVariantWarehouseStock } from "../lib/inventory";
 
 loadEnvConfig(process.cwd());
-const prisma = new PrismaClient();
+const prisma = new PrismaClient({ adapter: createPrismaAdapter() });
 
 async function main() {
   const productId = Number(process.argv[2]);

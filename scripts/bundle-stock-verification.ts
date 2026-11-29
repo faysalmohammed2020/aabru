@@ -1,3 +1,5 @@
+import "../lib/prisma-script-env.mjs";
+import { createPrismaAdapter } from "../lib/prisma-adapter.mjs";
 import { loadEnvConfig } from "@next/env";
 import assert from "node:assert/strict";
 import { randomBytes } from "node:crypto";
@@ -18,7 +20,7 @@ import { configurableBundleInclude, resolveBundleConfiguration } from "../lib/co
 import { transitionOrderStatusWithInventory } from "../lib/order-inventory-lifecycle";
 
 loadEnvConfig(process.cwd());
-const prisma = new PrismaClient({ errorFormat: "minimal" });
+const prisma = new PrismaClient({ adapter: createPrismaAdapter(), errorFormat: "minimal" });
 const fixtureFile = ".next/bundle-stock-verification/fixtures.json";
 const orderData = {
   name: "Bundle Verification", phone_number: "01000000000", country: "BD",

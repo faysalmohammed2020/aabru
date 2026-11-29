@@ -1,3 +1,5 @@
+import "../lib/prisma-script-env.mjs";
+import { createPrismaAdapter } from "../lib/prisma-adapter.mjs";
 import nextEnv from "@next/env";
 import { PrismaClient, StoreFeatureKey as PrismaStoreFeatureKey } from "../generated/prisma";
 import {
@@ -8,7 +10,7 @@ import {
 const { loadEnvConfig } = nextEnv;
 loadEnvConfig(process.cwd());
 
-const prisma = new PrismaClient();
+const prisma = new PrismaClient({ adapter: createPrismaAdapter() });
 
 try {
   const result = await prisma.storeFeature.createMany({

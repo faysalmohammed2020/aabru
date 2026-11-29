@@ -1,3 +1,4 @@
+import { createPrismaAdapter } from "../lib/prisma-adapter.mjs";
 import { loadEnvConfig } from "@next/env";
 import { compare, hash } from "bcryptjs";
 import { PrismaClient } from "../generated/prisma";
@@ -18,7 +19,7 @@ export async function seedAdmin({ ifMissing = false } = {}) {
     throw new Error("Admin seed requires a PostgreSQL DATABASE_URL.");
   }
   console.log("Admin seed database:", target.hostname, target.pathname, "schema:", target.searchParams.get("schema") || "public");
-  const db = new PrismaClient({ datasources: { db: { url: databaseUrl } } });
+  const db = new PrismaClient({ adapter: createPrismaAdapter(databaseUrl) });
   try {
     // These two requested accounts always use admin123 on an explicit/default seed.
     const passwordHash = await hash(ADMIN_SEED_PASSWORD, 12);

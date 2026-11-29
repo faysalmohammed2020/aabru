@@ -1,3 +1,5 @@
+import "../lib/prisma-script-env.mjs";
+import { createPrismaAdapter } from "../lib/prisma-adapter.mjs";
 // Reconcile a local, previously db-pushed database before release migrations.
 // Existing policy content is preserved. A database backup is required.
 import nextEnv from "@next/env";
@@ -8,7 +10,7 @@ import { createRequire } from "node:module";
 nextEnv.loadEnvConfig(process.cwd());
 const require = createRequire(import.meta.url);
 const { PrismaClient } = require("../generated/prisma");
-const prisma = new PrismaClient({ errorFormat: "minimal" });
+const prisma = new PrismaClient({ adapter: createPrismaAdapter(), errorFormat: "minimal" });
 const cli = require.resolve("prisma/build/index.js");
 const pcMigration = "20260930130000_ensure_pc_builder_storage";
 const policyMigration = "20261004090000_store_policy_content";

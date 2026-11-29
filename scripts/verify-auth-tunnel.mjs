@@ -1,3 +1,5 @@
+import "../lib/prisma-script-env.mjs";
+import { createPrismaAdapter } from "../lib/prisma-adapter.mjs";
 // Explicit live verification: creates and removes only its own random test user.
 // Run: node scripts/verify-auth-tunnel.mjs http://localhost:3000 https://<tunnel>
 import assert from "node:assert/strict";
@@ -9,7 +11,7 @@ import { createRequire } from "node:module";
 nextEnv.loadEnvConfig(process.cwd());
 const require = createRequire(import.meta.url);
 const { PrismaClient } = require("../generated/prisma");
-const db = new PrismaClient();
+const db = new PrismaClient({ adapter: createPrismaAdapter() });
 const bases = process.argv.slice(2);
 assert.ok(bases.length, "Supply the localhost and/or HTTPS tunnel origin");
 const password = randomBytes(24).toString("base64url");

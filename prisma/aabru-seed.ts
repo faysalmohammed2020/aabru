@@ -1,3 +1,4 @@
+import { createPrismaAdapter } from "../lib/prisma-adapter.mjs";
 /**
  * Aabru product catalog seed.
  *
@@ -1125,7 +1126,7 @@ export async function seedAabru(options: { apply?: boolean } = {}) {
   if (!process.env.DATABASE_URL?.trim())
     throw new Error("DATABASE_URL is required to apply the Aabru seed.");
   const { PrismaClient } = await import("../generated/prisma/index.js");
-  const db = new PrismaClient();
+  const db = new PrismaClient({ adapter: createPrismaAdapter() });
   try {
     const result = await importCatalog(db, catalog);
     const reviews = await seedReviews(db, catalog, result.productIds);

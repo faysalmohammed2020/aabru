@@ -24,27 +24,6 @@ const nextConfig: NextConfig = {
     agentUpgrade: "security",
   },
   productionBrowserSourceMaps: false,
-  turbopack: {
-    rules: {
-      'index.js': {
-        condition: { path: /(?:^|\/)generated\/prisma\/index\.js$/ },
-        loaders: [require.resolve('./scripts/prisma-tracing-loader.cjs')],
-        as: '*.js',
-      },
-      'library.js': {
-        condition: { path: /(?:^|\/)generated\/prisma\/runtime\/library\.js$/ },
-        loaders: [require.resolve('./scripts/prisma-tracing-loader.cjs')],
-        as: '*.js',
-      },
-    },
-  },
-  // Explicitly include runtime assets skipped by Prisma's dynamic path tracing.
-  outputFileTracingIncludes: {
-    '/*': [
-      './generated/prisma/schema.prisma',
-      './generated/prisma/*.node',
-    ],
-  },
   // Additional build optimizations
   poweredByHeader: false,
   images: {

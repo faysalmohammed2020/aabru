@@ -1,9 +1,11 @@
+import "../lib/prisma-script-env.mjs";
+import { createPrismaAdapter } from "../lib/prisma-adapter.mjs";
 import "dotenv/config";
 import { createRequire } from "node:module";
 
 const require = createRequire(import.meta.url);
 const { PrismaClient } = require("../generated/prisma");
-const prisma = new PrismaClient();
+const prisma = new PrismaClient({ adapter: createPrismaAdapter() });
 
 const migrationNames = [
   "20260827_m8_partner_profile_agreement",

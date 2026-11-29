@@ -1,3 +1,5 @@
+import "../lib/prisma-script-env.mjs";
+import { createPrismaAdapter } from "../lib/prisma-adapter.mjs";
 // Mutating verification is deliberately restricted to an isolated local database.
 import { loadEnvConfig } from "@next/env";
 import assert from "node:assert/strict";
@@ -14,7 +16,7 @@ assert.equal(process.env.ALLOW_BUNDLE_STOCK_VERIFICATION, "true");
 assert.ok(["localhost", "127.0.0.1"].includes(target.hostname));
 assert.match(target.pathname, /^\/bundle_e2e_[a-z0-9_]+$/);
 assert.notEqual(process.env.NODE_ENV, "production");
-const prisma = new PrismaClient();
+const prisma = new PrismaClient({ adapter: createPrismaAdapter() });
 const fixturePath = ".next/warehouse-bundle-verification/fixtures.json";
 const base = "http://localhost:3001";
 

@@ -132,14 +132,14 @@ export function EditorialHeader({ highlights, categories, contactNumber, siteTit
                   {session.user.image ? <img className="aabru-avatar" src={session.user.image} alt="" /> : <span className="aabru-avatar aabru-avatar-fallback" aria-hidden="true">{session.user.name?.trim().charAt(0).toUpperCase() || <UserRound size={16} />}</span>}
                 </button>
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" sideOffset={12} className="z-[10001] w-52">
+              <DropdownMenuContent align="end" sideOffset={12} className="aabru-account-menu z-[10001] w-52">
                 <div className="px-2 py-1.5 text-xs text-muted-foreground truncate">{session.user.name || session.user.email}</div>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem asChild><Link href="/ecommerce/user/profile" className="flex items-center gap-2"><UserRound size={16} /> My profile</Link></DropdownMenuItem>
                 <DropdownMenuItem asChild><Link href="/ecommerce/user/orders" className="flex items-center gap-2"><Package size={16} /> My orders</Link></DropdownMenuItem>
                 <DropdownMenuItem asChild><Link href="/ecommerce/wishlist" className="flex items-center gap-2"><Heart size={16} /> Wishlist</Link></DropdownMenuItem>
                 <DropdownMenuSeparator />
-                <DropdownMenuItem className="text-destructive focus:text-destructive" onSelect={() => { void signOut({ callbackUrl: "/" }).catch(error => console.error("Error signing out:", error)); }}><LogOut size={16} /> Logout</DropdownMenuItem>
+                <DropdownMenuItem className="aabru-account-logout" onSelect={() => { void signOut({ callbackUrl: "/" }).catch(error => console.error("Error signing out:", error)); }}><LogOut size={16} /> Logout</DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
           ) : (

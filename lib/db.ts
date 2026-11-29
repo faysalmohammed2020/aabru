@@ -1,7 +1,2 @@
-import { PrismaClient } from "@/generated/prisma";
-
-const globalForPrisma = global as unknown as { prisma: PrismaClient };
-
-export const db = globalForPrisma.prisma || new PrismaClient();
-
-if (process.env.NODE_ENV !== "production") globalForPrisma.prisma = db;
+// Share one Prisma pool across both historical import paths.
+export { prisma as db } from "./prisma";

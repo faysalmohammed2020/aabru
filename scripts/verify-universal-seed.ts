@@ -1,3 +1,5 @@
+import "../lib/prisma-script-env.mjs";
+import { createPrismaAdapter } from "../lib/prisma-adapter.mjs";
 import { PrismaClient } from "../generated/prisma";
 import { STORE_FEATURE_KEYS } from "../lib/store-features";
 import {
@@ -6,7 +8,7 @@ import {
 } from "../lib/site-settings";
 import { unsafeKnownDemoAccountWhere } from "../lib/demo-credential-safety";
 
-const prisma = new PrismaClient();
+const prisma = new PrismaClient({ adapter: createPrismaAdapter() });
 const REQUIRED_CATEGORY_SLUGS = [
   "general",
   "home-living",

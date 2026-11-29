@@ -1,10 +1,12 @@
+import "../lib/prisma-script-env.mjs";
+import { createPrismaAdapter } from "../lib/prisma-adapter.mjs";
 import "dotenv/config";
 import { randomInt, randomUUID } from "node:crypto";
 import { createRequire } from "node:module";
 
 const require = createRequire(import.meta.url);
 const { PrismaClient } = require("../generated/prisma");
-const prisma = new PrismaClient();
+const prisma = new PrismaClient({ adapter: createPrismaAdapter() });
 
 const migrationName = "20260830_m11_partner_settlement_payout";
 const tables = ["PartnerSettlement", "PartnerSettlementLine", "PartnerPayoutAccount"];

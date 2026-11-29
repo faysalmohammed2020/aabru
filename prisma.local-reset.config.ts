@@ -1,4 +1,4 @@
-import type { PrismaConfig } from "prisma";
+import { defineConfig } from "prisma/config";
 
 // Explicit opt-in config for a disposable LOCAL gen_eco database only.
 // Does not import the normal config or load any .env files.
@@ -19,11 +19,10 @@ if (!["postgresql:", "postgres:"].includes(target.protocol) ||
 // checked target inside this CLI process; never fall back to an application secret.
 process.env.DATABASE_URL = localResetUrl;
 
-export default {
+export default defineConfig({
   schema: "prisma/schema.prisma",
-  engine: "classic",
   datasource: { url: localResetUrl },
   migrations: { path: "prisma/migrations-release" },
   experimental: { externalTables: true },
   tables: { external: ["public.PcBuildCartItem", "public.PcBuildOrderItem", "public.PcBuilderSavedBuild"] },
-} satisfies PrismaConfig;
+});

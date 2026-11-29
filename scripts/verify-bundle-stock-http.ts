@@ -1,10 +1,12 @@
+import "../lib/prisma-script-env.mjs";
+import { createPrismaAdapter } from "../lib/prisma-adapter.mjs";
 import { loadEnvConfig } from "@next/env";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { PrismaClient } from "../generated/prisma";
 
 loadEnvConfig(process.cwd());
-const prisma = new PrismaClient({ errorFormat: "minimal" });
+const prisma = new PrismaClient({ adapter: createPrismaAdapter(), errorFormat: "minimal" });
 const fixtures = JSON.parse(readFileSync(".next/bundle-stock-verification/fixtures.json", "utf8"));
 const base = process.env.BUNDLE_VERIFICATION_BASE_URL ?? "http://localhost:3000";
 const cookies = new Map<string, string>();

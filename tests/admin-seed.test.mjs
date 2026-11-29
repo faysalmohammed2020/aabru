@@ -46,6 +46,7 @@ function fixture({ existingEmails = [], env = {}, failure, corruptReadback = fal
     process: { cwd: () => ".", env: { DATABASE_URL: "postgresql://seed:private@database.invalid/store", ...env } },
     console: { log() {} },
     require(name) {
+      if (name === "../lib/prisma-adapter.mjs") return { createPrismaAdapter: connectionString => ({ connectionString }) };
       if (name === "@next/env") return { loadEnvConfig() {} };
       if (name === "bcryptjs") return bcrypt;
       if (name === "../generated/prisma") return { PrismaClient: class {
@@ -72,7 +73,7 @@ test("default Prisma seed creates and reads back both login-compatible global ad
     assert.ok(await bcrypt.compare("admin123", user.passwordHash));
     assert.ok(f.assignments.has(user.id));
   }
-  assert.equal(f.options().datasources.db.url, "postgresql://seed:private@database.invalid/store");
+  assert.equal(f.options().adapter.connectionString, "postgresql://seed:private@database.invalid/store");
   assert.equal(f.disconnected(), true);
 });
 

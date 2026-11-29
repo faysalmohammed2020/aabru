@@ -1,5 +1,5 @@
 import { loadEnvConfig } from "@next/env";
-import type { PrismaConfig } from "prisma";
+import { defineConfig } from "prisma/config";
 
 // Do not let a deployment seed an env-file database when its Vercel URL is missing.
 if (process.env.VERCEL === "1" && !process.env.DATABASE_URL?.trim()) {
@@ -7,8 +7,9 @@ if (process.env.VERCEL === "1" && !process.env.DATABASE_URL?.trim()) {
 }
 loadEnvConfig(process.cwd());
 
-export default {
+export default defineConfig({
   schema: "prisma/schema.prisma",
+  datasource: { url: process.env.DATABASE_URL },
   migrations: {
     path: "prisma/migrations-release",
     seed: "tsx prisma/seed.ts",
@@ -23,4 +24,4 @@ export default {
       "public.PcBuilderSavedBuild",
     ],
   },
-} satisfies PrismaConfig;
+});

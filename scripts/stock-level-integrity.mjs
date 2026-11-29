@@ -1,3 +1,5 @@
+import "../lib/prisma-script-env.mjs";
+import { createPrismaAdapter } from "../lib/prisma-adapter.mjs";
 import nextEnv from "@next/env";
 import { PrismaClient } from "../generated/prisma/index.js";
 
@@ -6,7 +8,7 @@ loadEnvConfig(process.cwd());
 
 const APPLY_CONFIRMATION = "BACKFILL_STOCK_LEVELS";
 const SAMPLE_LIMIT = 25;
-const prisma = new PrismaClient();
+const prisma = new PrismaClient({ adapter: createPrismaAdapter() });
 
 function parseArgs(argv) {
   const values = new Map();

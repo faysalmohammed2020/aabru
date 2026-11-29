@@ -1,9 +1,11 @@
+import "../lib/prisma-script-env.mjs";
+import { createPrismaAdapter } from "../lib/prisma-adapter.mjs";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { PrismaClient } from "../generated/prisma";
 
 const BASELINE = "00000000000000_squashed_baseline";
-const prisma = new PrismaClient();
+const prisma = new PrismaClient({ adapter: createPrismaAdapter() });
 
 async function main() {
   if (process.env.ALLOW_PHASE9_BASELINE_RESOLVE !== "true") {

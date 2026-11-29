@@ -1,3 +1,5 @@
+import "../lib/prisma-script-env.mjs";
+import { createPrismaAdapter } from "../lib/prisma-adapter.mjs";
 import { loadEnvConfig } from "@next/env";
 import { randomInt } from "node:crypto";
 import { PrismaClient, type Prisma } from "../generated/prisma";
@@ -7,7 +9,7 @@ import { setVariantAvailableStock } from "../lib/inventory";
 // reseeds preserve stock after purchases and manual edits.
 async function main() {
   loadEnvConfig(process.cwd());
-  const db = new PrismaClient();
+  const db = new PrismaClient({ adapter: createPrismaAdapter() });
   try {
     const products = await db.product.findMany({
       where: { sku: { startsWith: "CENTRO-" }, deleted: false },

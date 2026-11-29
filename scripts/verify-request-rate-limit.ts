@@ -1,3 +1,5 @@
+import "../lib/prisma-script-env.mjs";
+import { createPrismaAdapter } from "../lib/prisma-adapter.mjs";
 import { loadEnvConfig } from "@next/env";
 import { createHash, randomUUID } from "node:crypto";
 import assert from "node:assert/strict";
@@ -6,7 +8,7 @@ import { consumeDatabaseRateLimit } from "../lib/request-rate-limit";
 
 async function main() {
   loadEnvConfig(process.cwd());
-  const clients = [new PrismaClient(), new PrismaClient()];
+  const clients = [new PrismaClient({ adapter: createPrismaAdapter() }), new PrismaClient({ adapter: createPrismaAdapter() })];
   const key = createHash("sha256").update(`rate-limit-test:${randomUUID()}`).digest("hex");
   const otherKey = createHash("sha256").update(`rate-limit-test:${randomUUID()}`).digest("hex");
   try {

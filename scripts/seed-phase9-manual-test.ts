@@ -1,3 +1,5 @@
+import "../lib/prisma-script-env.mjs";
+import { createPrismaAdapter } from "../lib/prisma-adapter.mjs";
 import bcrypt from "bcryptjs";
 import { PrismaClient } from "../generated/prisma";
 import {
@@ -5,7 +7,7 @@ import {
   PHASE9_MANUAL_TEST_PRODUCTS,
 } from "./phase9-manual-fixtures";
 
-const prisma = new PrismaClient();
+const prisma = new PrismaClient({ adapter: createPrismaAdapter() });
 
 function requireManualFixturePassword() {
   const password = process.env.PHASE9_MANUAL_PASSWORD?.trim() ?? "";

@@ -1,3 +1,5 @@
+import "../lib/prisma-script-env.mjs";
+import { createPrismaAdapter } from "../lib/prisma-adapter.mjs";
 import { PrismaClient } from "../generated/prisma";
 import {
   disableKnownDemoCredentials,
@@ -5,7 +7,7 @@ import {
   unsafeKnownDemoAccountWhere,
 } from "../lib/demo-credential-safety";
 
-const prisma = new PrismaClient();
+const prisma = new PrismaClient({ adapter: createPrismaAdapter() });
 
 async function main() {
   const matches = await prisma.user.findMany({

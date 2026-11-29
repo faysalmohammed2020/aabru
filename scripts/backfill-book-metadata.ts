@@ -1,6 +1,8 @@
+import "../lib/prisma-script-env.mjs";
+import { createPrismaAdapter } from "../lib/prisma-adapter.mjs";
 import { PrismaClient } from "../generated/prisma";
 
-const prisma = new PrismaClient();
+const prisma = new PrismaClient({ adapter: createPrismaAdapter() });
 const requestedBatchSize = Number(process.env.BOOK_METADATA_BACKFILL_BATCH_SIZE ?? 250);
 const batchSize = Number.isInteger(requestedBatchSize)
   ? Math.min(Math.max(requestedBatchSize, 25), 1_000)

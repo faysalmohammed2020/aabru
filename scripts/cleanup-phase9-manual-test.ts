@@ -1,10 +1,12 @@
+import "../lib/prisma-script-env.mjs";
+import { createPrismaAdapter } from "../lib/prisma-adapter.mjs";
 import { PrismaClient } from "../generated/prisma";
 import {
   PHASE9_MANUAL_TEST_ACCOUNTS,
   PHASE9_MANUAL_TEST_PRODUCTS,
 } from "./phase9-manual-fixtures";
 
-const prisma = new PrismaClient();
+const prisma = new PrismaClient({ adapter: createPrismaAdapter() });
 
 async function main() {
   if (process.env.NODE_ENV === "production") {

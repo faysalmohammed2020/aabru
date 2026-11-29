@@ -1,3 +1,4 @@
+import { createPrismaAdapter } from "../lib/prisma-adapter.mjs";
 /**
  * Aabru site seed: homepage banners and store identity (site settings).
  *
@@ -158,7 +159,7 @@ export async function seedAabruSite(options: { apply?: boolean } = {}) {
   if (!process.env.DATABASE_URL?.trim())
     throw new Error("DATABASE_URL is required to apply the Aabru site seed.");
   const { PrismaClient } = await import("../generated/prisma/index.js");
-  const db = new PrismaClient();
+  const db = new PrismaClient({ adapter: createPrismaAdapter() });
   try {
     const bannerImagesRepaired = await repairLegacyBannerImages(db);
     const bannersCreated = await seedBanners(db);

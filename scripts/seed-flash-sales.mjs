@@ -1,3 +1,5 @@
+import "../lib/prisma-script-env.mjs";
+import { createPrismaAdapter } from "../lib/prisma-adapter.mjs";
 import fs from "node:fs";
 import { createRequire } from "node:module";
 
@@ -23,7 +25,7 @@ function loadLocalEnvironment() {
 loadLocalEnvironment();
 
 const { PrismaClient } = require("../generated/prisma");
-const prisma = new PrismaClient();
+const prisma = new PrismaClient({ adapter: createPrismaAdapter() });
 const DISCOUNTS = [18, 15, 22, 12, 20, 16, 25, 14];
 const END_AFTER_HOURS = [28, 52, 76, 32, 56, 80, 40, 64];
 

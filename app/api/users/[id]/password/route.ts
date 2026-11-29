@@ -1,3 +1,4 @@
+import { createPrismaAdapter } from "../../../../../lib/prisma-adapter.mjs";
 import { NextRequest, NextResponse } from 'next/server';
 import { PrismaClient } from '@/generated/prisma';
 import bcrypt from 'bcryptjs';
@@ -6,7 +7,7 @@ import { getServerSession } from 'next-auth/next';
 import { authOptions } from '@/lib/auth';
 import { getAccessContext } from '@/lib/rbac';
 
-const prisma = new PrismaClient();
+const prisma = new PrismaClient({ adapter: createPrismaAdapter() });
 
 // Validation schema for password change
 const passwordChangeSchema = z.object({
