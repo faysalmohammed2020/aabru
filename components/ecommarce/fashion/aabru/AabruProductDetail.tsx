@@ -111,7 +111,15 @@ export function AabruProductDetail({ product, productHref, category, styleCode, 
   };
 
   const ctaLabel = !cartHydrated ? "Loading…" : busy ? "Adding…" : totalStock < 1 ? "Sold out" : variant && stock < 1 ? "Out of stock" : "Add to bag";
-  const stockNote = !variant ? null : stock < 1 ? { tone: "out", text: "This size is out of stock" } : stock <= LOW_STOCK ? { tone: "low", text: `Only ${stock} left — order soon` } : { tone: "ok", text: "In stock, ready to ship" };
+  const visibleStock = variant ? stock : complete ? 0 : totalStock;
+  const stockLabel = `${visibleStock} ${visibleStock === 1 ? "piece" : "pieces"}`;
+  const stockNote = visibleStock < 1
+    ? { tone: "out", text: "Out of stock" }
+    : !variant
+      ? { tone: "ok", text: `${stockLabel} available across all options` }
+      : visibleStock <= LOW_STOCK
+        ? { tone: "low", text: `Only ${stockLabel} left` }
+        : { tone: "ok", text: `In stock: ${stockLabel} available` };
 
   return <section className="aabru-pdp">
     <ProductViewTracker currency={product.currency} item={toGA4Item({ id: product.id, name: product.name, price, categoryName: category.name, variantId: variant?.id })} />
@@ -162,7 +170,7 @@ export function AabruProductDetail({ product, productHref, category, styleCode, 
             </fieldset>;
           })}
 
-          {stockNote ? <p className="aabru-pdp-stock" data-tone={stockNote.tone}><span aria-hidden="true" />{stockNote.text}</p> : null}
+          <p className="aabru-pdp-stock" data-tone={stockNote.tone} role="status" aria-live="polite" aria-atomic="true"><span aria-hidden="true" />{stockNote.text}</p>
 
           <div className="aabru-pdp-cta" ref={ctaRef}>
             <div className="aabru-pdp-qty" role="group" aria-label="Quantity">
