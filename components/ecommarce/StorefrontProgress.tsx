@@ -2,6 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
+import { cn as mergeTailwindClasses } from "@/lib/utils";
+import type { CSSProperties } from "react";
 
 export default function StorefrontProgress() {
   const pathname = usePathname();
@@ -104,7 +106,7 @@ export default function StorefrontProgress() {
   const percentage = Math.floor(progress);
   return <div ref={bar} className="storefront-progress" data-visible={visible} aria-hidden={!visible}>
     <div role="progressbar" aria-label="Loading page" aria-valuemin={0} aria-valuemax={100} aria-valuenow={percentage} aria-valuetext={percentage === 100 ? "Page ready" : `Loading page, approximately ${percentage}%`}>
-      <div className="storefront-progress-fill" style={{ transform: `scaleX(${progress / 100})` }} />
+      <div className={mergeTailwindClasses("storefront-progress-fill", "[transform:var(--ui-transform)]")} style={{ "--ui-transform": `scaleX(${progress / 100})` } as CSSProperties} />
       <span className="storefront-progress-count">{percentage}%</span>
     </div>
   </div>;

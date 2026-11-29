@@ -2,6 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
+import { cn as mergeTailwindClasses } from "@/lib/utils";
+import type { CSSProperties } from "react";
 
 type ReviewUser = { name: string; image?: string | null };
 type ReviewProduct = { name: string };
@@ -139,7 +141,7 @@ export default function ReviewCarousel() {
   const doubled = [...reviews, ...reviews];
 
   return (
-    <section className="overflow-hidden pb-12">
+    <section className="overflow-hidden pb-12" data-tailwind-scope="tw-components-ecommarce-ReviewCarosol-0">
       <div className="container mx-auto px-4">
         <div className="text-center mb-8">
           <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground mb-2">
@@ -158,11 +160,8 @@ export default function ReviewCarousel() {
           <div className="overflow-hidden">
             <div
               ref={trackRef}
-              className="flex gap-4"
-              style={{
-                width: "max-content",
-                animation: paused ? "none" : "scroll-left 100s linear infinite",
-              }}
+              className={mergeTailwindClasses("flex gap-4", "w-max [animation:var(--ui-animation)]")}
+              style={{ "--ui-animation": paused ? "none" : "scroll-left 100s linear infinite" } as CSSProperties}
               onMouseEnter={() => setPaused(true)}
               onMouseLeave={() => setPaused(false)}
             >
@@ -178,16 +177,7 @@ export default function ReviewCarousel() {
         </div>
       </div>
 
-      <style jsx>{`
-        @keyframes scroll-left {
-          0% {
-            transform: translateX(0);
-          }
-          100% {
-            transform: translateX(-50%);
-          }
-        }
-      `}</style>
+
     </section>
   );
 }

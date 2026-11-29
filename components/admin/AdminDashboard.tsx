@@ -64,6 +64,8 @@ import {
 } from "recharts";
 import { StatCard } from "@/components/StatCard";
 import { useFormatter, useTranslations } from "next-intl";
+import { cn as mergeTailwindClasses } from "@/lib/utils";
+import type { CSSProperties } from "react";
 
 export type TimeRange = "today" | "week" | "month" | "year";
 
@@ -429,7 +431,7 @@ const CustomTooltip = ({
       <div className="rounded-lg border border-border bg-background/95 p-3 shadow-lg backdrop-blur-sm">
         <p className="text-sm font-medium text-foreground">{label}</p>
         {payload.map((p: any, idx: number) => (
-          <p key={idx} className="text-sm" style={{ color: p.color }}>
+          <p key={idx} className={mergeTailwindClasses("text-sm", "text-[var(--ui-color)]")} style={{ "--ui-color": p.color } as CSSProperties}>
             {p.name}: {valuePrefix}
             {p.value}
             {valueSuffix}
@@ -879,8 +881,8 @@ function AdminDashboard({
                       >
                         <div className="flex min-w-0 items-center gap-1.5 sm:gap-2">
                           <span
-                            className="h-2 w-2 shrink-0 rounded-full sm:h-2.5 sm:w-2.5"
-                            style={{ backgroundColor: item.color }}
+                            className={mergeTailwindClasses("h-2 w-2 shrink-0 rounded-full sm:h-2.5 sm:w-2.5", "bg-[var(--ui-background-color)]")}
+                            style={{ "--ui-background-color": item.color } as CSSProperties}
                           />
 
                           <span className="truncate text-[14px] font-medium text-foreground sm:text-sm">
@@ -950,8 +952,8 @@ function AdminDashboard({
                       >
                         <div className="flex min-w-0 items-center gap-1.5 sm:gap-2">
                           <span
-                            className="h-2 w-2 shrink-0 rounded-full sm:h-2.5 sm:w-2.5"
-                            style={{ backgroundColor: item.color }}
+                            className={mergeTailwindClasses("h-2 w-2 shrink-0 rounded-full sm:h-2.5 sm:w-2.5", "bg-[var(--ui-background-color)]")}
+                            style={{ "--ui-background-color": item.color } as CSSProperties}
                           />
 
                           <span className="truncate text-[12px] font-medium text-foreground sm:text-sm">

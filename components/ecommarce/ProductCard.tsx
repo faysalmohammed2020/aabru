@@ -15,6 +15,7 @@ import { cn } from "@/lib/utils";
 import { useCart } from "@/components/ecommarce/CartContext";
 import { useStorefrontSettings } from "@/providers/storefront-settings-provider";
 import { useLocale, useTranslations } from "next-intl";
+import type { CSSProperties } from "react";
 
 type ProductVariant = {
   id?: number | string;
@@ -473,11 +474,11 @@ export default function ProductCardCompact({
                 onMouseEnter={() => swatch.image && setActiveVariantImage(swatch.image)}
                 onFocus={() => swatch.image && setActiveVariantImage(swatch.image)}
                 onBlur={() => setActiveVariantImage(null)}
-                className={cn(
+                className={cn(cn(
                   "h-4 w-4 rounded-full border border-black/15 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.65)] transition-transform hover:scale-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#174a92] focus-visible:ring-offset-1",
                   selectedVariantIndex === index && "ring-2 ring-[#174a92] ring-offset-1",
-                )}
-                style={{ backgroundColor: swatch.color }}
+                ), "bg-[var(--ui-background-color)]")}
+                style={{ "--ui-background-color": swatch.color } as CSSProperties}
                 title={swatch.label}
                 aria-label={t("colorVariant", { color: swatch.label })}
                 aria-pressed={selectedVariantIndex === index}

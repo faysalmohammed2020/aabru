@@ -11,6 +11,7 @@ import { toast } from "sonner";
 import { useLocale, useTranslations } from "next-intl";
 import { EPS_INITIALIZE_CONTRACT } from "@/lib/eps-settings";
 import { normalizeAiblWalletGatewaySettings } from "@/lib/aibl-wallet-settings";
+import { cn as mergeTailwindClasses } from "@/lib/utils";
 
 interface PaymentGatewayData {
   isActive?: boolean;
@@ -346,7 +347,7 @@ export default function PaymentGatewayManager() {
   // Start editing
   const startEditing = (payment: Payment) => {
     setEditingId(payment.id);
-    
+
     if (payment.paymentGatewayData) {
       const inferredType = getGatewayType(payment.paymentGatewayData);
       setGatewayType(inferredType);
@@ -375,7 +376,7 @@ export default function PaymentGatewayManager() {
         setSslIpnUrl(payment.paymentGatewayData.ipnUrl || "");
       }
     }
-    
+
     setIsDialogOpen(true);
   };
 
@@ -452,7 +453,7 @@ export default function PaymentGatewayManager() {
       {/* Header */}
       <div className="flex justify-between items-center sm:flex-row flex-col">
         <div>
-          <h1 className="text-3xl font-bold" style={{ color: 'hsl(var(--foreground))' }}>{t("title")}</h1>
+          <h1 className={mergeTailwindClasses("text-3xl font-bold", "text-foreground")} >{t("title")}</h1>
         </div>
         <Button
           onClick={startCreating}
@@ -590,7 +591,7 @@ export default function PaymentGatewayManager() {
                 <div className="flex items-center justify-between gap-3 rounded-md border border-input bg-background px-3 py-2">
                   <div>
                     <div className="text-sm font-medium">{t("fields.sandboxMode")}</div>
-                    <div className="text-xs" style={{ color: 'hsl(var(--muted-foreground))' }}>
+                    <div className={mergeTailwindClasses("text-xs", "text-muted-foreground")} >
                       {t("hints.sandbox")}
                     </div>
                   </div>
@@ -650,8 +651,8 @@ export default function PaymentGatewayManager() {
 
             {/* Action Buttons */}
             <div className="flex gap-2 pt-4 justify-end">
-              <Button 
-                variant="outline" 
+              <Button
+                variant="outline"
                 onClick={() => setIsDialogOpen(false)}
               >
                 {t("actions.cancel")}
@@ -672,7 +673,7 @@ export default function PaymentGatewayManager() {
         {payments.length === 0 ? (
           <Card className="col-span-2">
             <CardContent className="py-12 text-center">
-              <p className="text-lg mb-4" style={{ color: 'hsl(var(--muted-foreground))' }}>
+              <p className={mergeTailwindClasses("text-lg mb-4", "text-muted-foreground")} >
                 {t("empty.description")}
               </p>
               <Button
@@ -691,7 +692,7 @@ export default function PaymentGatewayManager() {
             >
               <CardHeader className="pb-3">
                 <div className="flex justify-between items-start">
-                  <CardTitle className="text-lg" style={{ color: 'hsl(var(--foreground))' }}>
+                  <CardTitle className={mergeTailwindClasses("text-lg", "text-foreground")} >
                     {getGatewayType(payment.paymentGatewayData) === "SSLCOMMERZ"
                       ? "SSLCommerz"
                       : getGatewayType(payment.paymentGatewayData) === "AIBL_WALLET" ? "AIBL Islamic Wallet"
@@ -732,12 +733,12 @@ export default function PaymentGatewayManager() {
                         (account, index) => (
                           <div
                             key={index}
-                            className="flex items-center justify-between p-2 rounded border"
-                            style={{ backgroundColor: "hsl(var(--muted))" }}
+                            className={mergeTailwindClasses("flex items-center justify-between p-2 rounded border", "bg-muted")}
+
                           >
                             <span
-                              className="font-mono text-sm"
-                              style={{ color: "hsl(var(--foreground))" }}
+                              className={mergeTailwindClasses("font-mono text-sm", "text-foreground")}
+
                             >
                               {account}
                             </span>
@@ -750,8 +751,8 @@ export default function PaymentGatewayManager() {
                             >
                               {copiedIndex === index ? (
                                 <Check
-                                  className="h-3 w-3"
-                                  style={{ color: "hsl(var(--chart-1))" }}
+                                  className={mergeTailwindClasses("h-3 w-3", "text-[hsl(var(--chart-1))]")}
+
                                 />
                               ) : (
                                 <Copy className="h-3 w-3" />
@@ -763,8 +764,8 @@ export default function PaymentGatewayManager() {
                     </div>
                   ) : (
                     <p
-                      className="text-sm"
-                      style={{ color: "hsl(var(--muted-foreground))" }}
+                      className={mergeTailwindClasses("text-sm", "text-muted-foreground")}
+
                     >
                       {t("labels.noAccountNumbers")}
                     </p>
@@ -792,18 +793,18 @@ export default function PaymentGatewayManager() {
                   <div className="space-y-2">
                     <Label className="text-sm font-medium">{t("labels.configuration")}:</Label>
                     <div
-                      className="rounded border p-2"
-                      style={{ backgroundColor: "hsl(var(--muted))" }}
+                      className={mergeTailwindClasses("rounded border p-2", "bg-muted")}
+
                     >
                       <div
-                        className="text-sm"
-                        style={{ color: "hsl(var(--foreground))" }}
+                        className={mergeTailwindClasses("text-sm", "text-foreground")}
+
                       >
                         {t("labels.mode")}: {payment.paymentGatewayData?.sandbox ? t("labels.sandbox") : t("labels.live")}
                       </div>
                       <div
-                        className="text-xs"
-                        style={{ color: "hsl(var(--muted-foreground))" }}
+                        className={mergeTailwindClasses("text-xs", "text-muted-foreground")}
+
                       >
                         {t("fields.storeId")}: {payment.paymentGatewayData?.storeId || "—"}
                       </div>
@@ -813,7 +814,7 @@ export default function PaymentGatewayManager() {
 
                 {/* Created Date */}
                 <div className="pt-2 border-t">
-                  <p className="text-xs" style={{ color: 'hsl(var(--muted-foreground))' }}>
+                  <p className={mergeTailwindClasses("text-xs", "text-muted-foreground")} >
                     {t("labels.created")}: {new Date(payment.createdAt).toLocaleDateString(locale)}
                   </p>
                 </div>

@@ -62,6 +62,9 @@ import {
   type PcBuilderSelection,
   type PcBuilderSlotKey,
 } from "@/lib/pc-builder";
+import { cn as mergeTailwindClasses } from "@/lib/utils";
+import { toCssLength } from "@/lib/css-values";
+import type { CSSProperties } from "react";
 
 type LiveValidationResponse = {
   selection: PcBuilderSelection;
@@ -897,20 +900,18 @@ export default function PcBuilderClient({
               </div>
               <div className="relative mt-2 h-1.5 rounded-full bg-muted">
                 <div
-                  className="absolute inset-y-0 left-0 rounded-full bg-amber-500"
-                  style={{
-                    width: `${Math.min(
+                  className={mergeTailwindClasses("absolute inset-y-0 left-0 rounded-full bg-amber-500", "w-[var(--ui-width)]")}
+                  style={{ "--ui-width": toCssLength(`${Math.min(
                       100,
                       ((evaluation.estimatedWattage || 0) /
                         (evaluation.recommendedPsuWattage || 1)) *
                         100,
-                    )}%`,
-                  }}
+                    )}%`) } as CSSProperties}
                 />
                 {/* Safe-headroom threshold tick, ~80% of recommended PSU */}
                 <div
-                  className="absolute -inset-y-[3px] w-px bg-foreground/40"
-                  style={{ left: "80%" }}
+                  className={mergeTailwindClasses("absolute -inset-y-[3px] w-px bg-foreground/40", "left-[80%]")}
+
                 />
               </div>
             </div>
@@ -1235,10 +1236,10 @@ export default function PcBuilderClient({
               <table>
                 <thead>
                   <tr>
-                    <th style={{ width: "22%" }}>Component</th>
-                    <th style={{ width: "48%" }}>Product Name</th>
-                    <th style={{ width: "15%" }}>Price</th>
-                    <th style={{ width: "15%" }}>Regular Price</th>
+                    <th className="w-[22%]" >Component</th>
+                    <th className="w-[48%]" >Product Name</th>
+                    <th className="w-[15%]" >Price</th>
+                    <th className="w-[15%]" >Regular Price</th>
                   </tr>
                 </thead>
                 <tbody>

@@ -3,6 +3,7 @@
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, Expand, X } from "lucide-react";
+import { lockBodyScroll } from "@/lib/body-scroll-lock";
 
 /**
  * Product gallery: scrolling thumbnail rail on the left + large stage with hover zoom on desktop,
@@ -53,10 +54,9 @@ export function AabruGallery({ images, name, badge }: { images: string[]; name: 
   useEffect(() => {
     if (!lightbox) return;
     const dialog = dialogRef.current;
-    const previous = document.body.style.overflow;
+    const releaseScroll = lockBodyScroll();
     dialog?.showModal();
-    document.body.style.overflow = "hidden";
-    return () => { dialog?.close(); document.body.style.overflow = previous; };
+    return () => { dialog?.close(); releaseScroll(); };
   }, [lightbox]);
 
   if (!count) return <div className="aabru-gallery aabru-gallery-empty">Product images coming soon</div>;

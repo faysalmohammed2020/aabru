@@ -1,9 +1,11 @@
 "use client";
 
-import { CSSProperties, useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
+import { toCssLength } from "@/lib/css-values";
+import type { CSSProperties } from "react";
 
 interface ProductModel3DProps {
   modelPath?: string;
@@ -320,40 +322,21 @@ export default function ProductModel3D({
     };
   }, [modelPath, autoRotate, rotateSpeed]);
 
-  useEffect(() => {
-    const style = document.createElement("style");
 
-    style.textContent = `
-      @keyframes fadeHint {
-        0% { opacity: 1; transform: translateX(-50%) translateY(0); }
-        70% { opacity: 1; transform: translateX(-50%) translateY(0); }
-        100% { opacity: 0; transform: translateX(-50%) translateY(-20px); }
-      }
-    `;
-
-    document.head.appendChild(style);
-
-    return () => {
-      document.head.removeChild(style);
-    };
-  }, []);
 
   return (
-    <div style={styles.wrapper}>
-      <div ref={mountRef} style={styles.canvas} />
+    <div className="relative w-full h-full [background:linear-gradient(145deg,_#f0f4ff_0%,_#fafafa_60%,_#fff7ee_100%)] rounded-[20px] overflow-hidden [box-shadow:0_8px_40px_rgba(0,0,0,0.12)] [font-family:'Segoe_UI',_system-ui,_sans-serif] select-none" >
+      <div ref={mountRef} className="absolute inset-[0] w-full h-full cursor-grab"  />
 
       {status === "loading" && (
-        <div style={styles.overlay}>
-          <div style={styles.loaderBox}>
-            <div style={styles.spinnerTrack}>
+        <div className="absolute inset-[0] flex items-center justify-center [background:rgba(255,255,255,0.85)] [backdrop-filter:blur(6px)] z-[10]" >
+          <div className="text-center w-[220px]" >
+            <div className="w-full h-1.5 [background:#e0e0e0] rounded-[99px] overflow-hidden mb-3.5" >
               <div
-                style={{
-                  ...styles.spinnerFill,
-                  width: `${loadPct}%`,
-                }}
+                className="h-full [background:linear-gradient(90deg,_#6c63ff,_#ff6b6b)] rounded-[99px] [transition:width_0.3s_ease] w-[var(--ui-width)]" style={{ "--ui-width": toCssLength(`${loadPct}%`) } as CSSProperties}
               />
             </div>
-            <p style={styles.loadText}>
+            <p className="text-[14px] text-[#555] m-0" >
               Loading {productName}... {loadPct}%
             </p>
           </div>
@@ -361,29 +344,29 @@ export default function ProductModel3D({
       )}
 
       {status === "error" && (
-        <div style={styles.overlay}>
-          <div style={styles.errorBox}>
-            <span style={{ fontSize: 32 }}>⚠️</span>
-            <p style={styles.errorText}>Could not load 3D model.</p>
-            <p style={styles.errorSub}>
-              Check that <code style={styles.code}>{modelPath}</code> exists.
+        <div className="absolute inset-[0] flex items-center justify-center [background:rgba(255,255,255,0.85)] [backdrop-filter:blur(6px)] z-[10]" >
+          <div className="text-center p-8" >
+            <span className="text-[32px]" >⚠️</span>
+            <p className="text-[16px] font-semibold text-[#c0392b] m-[12px_0_4px]" >Could not load 3D model.</p>
+            <p className="text-[13px] text-[#888] m-0" >
+              Check that <code className="[background:#f0f0f0] p-[2px_6px] rounded-[4px] text-[12px] [font-family:monospace]" >{modelPath}</code> exists.
             </p>
           </div>
         </div>
       )}
 
       {hint && status === "ready" && (
-        <div style={styles.hint}>
-          <span style={styles.hintIcon}>↻</span> Drag to rotate · Scroll to zoom
+        <div className="absolute top-4 left-[50%] [transform:translateX(-50%)] [background:rgba(0,0,0,0.55)] text-[#fff] text-[12px] p-[6px_14px] rounded-[99px] tracking-[0.02em] pointer-events-none [animation:fadeHint_3s_ease_forwards] z-[5]" >
+          <span className="mr-1 text-[14px] inline-block" >↻</span> Drag to rotate · Scroll to zoom
         </div>
       )}
 
       {status === "ready" && (
-        <div style={styles.controls}>
+        <div className="absolute bottom-4 right-4 flex gap-2 z-[5]" >
           <button
             type="button"
             onClick={toggleRotate}
-            style={styles.btn}
+            className="[background:rgba(255,255,255,0.9)] [border:1px_solid_rgba(0,0,0,0.12)] rounded-[10px] p-[7px_14px] text-[13px] font-medium cursor-pointer [backdrop-filter:blur(4px)] text-[#333] [transition:background_0.2s] [box-shadow:0_2px_8px_rgba(0,0,0,0.1)]"
             title={isRotating ? "Pause rotation" : "Resume rotation"}
           >
             {isRotating ? "⏸ Pause" : "▶ Rotate"}
@@ -392,7 +375,7 @@ export default function ProductModel3D({
           <button
             type="button"
             onClick={resetCamera}
-            style={styles.btn}
+            className="[background:rgba(255,255,255,0.9)] [border:1px_solid_rgba(0,0,0,0.12)] rounded-[10px] p-[7px_14px] text-[13px] font-medium cursor-pointer [backdrop-filter:blur(4px)] text-[#333] [transition:background_0.2s] [box-shadow:0_2px_8px_rgba(0,0,0,0.1)]"
             title="Reset view"
           >
             ⌂ Reset
@@ -400,136 +383,7 @@ export default function ProductModel3D({
         </div>
       )}
 
-      <div style={styles.label}>{productName}</div>
+      <div className="absolute bottom-5 left-5 text-[13px] font-semibold text-[rgba(0,0,0,0.45)] tracking-[0.06em] uppercase z-[5]" >{productName}</div>
     </div>
   );
 }
-
-const styles: { [key: string]: CSSProperties } = {
-  wrapper: {
-    position: "relative",
-    width: "100%",
-    height: "100%",
-    background:
-      "linear-gradient(145deg, #f0f4ff 0%, #fafafa 60%, #fff7ee 100%)",
-    borderRadius: "20px",
-    overflow: "hidden",
-    boxShadow: "0 8px 40px rgba(0,0,0,0.12)",
-    fontFamily: "'Segoe UI', system-ui, sans-serif",
-    userSelect: "none",
-  },
-  canvas: {
-    position: "absolute",
-    inset: 0,
-    width: "100%",
-    height: "100%",
-    cursor: "grab",
-  },
-  overlay: {
-    position: "absolute",
-    inset: 0,
-    display: "flex",
-    alignItems: "center",
-    justifyContent: "center",
-    background: "rgba(255,255,255,0.85)",
-    backdropFilter: "blur(6px)",
-    zIndex: 10,
-  },
-  loaderBox: {
-    textAlign: "center",
-    width: 220,
-  },
-  spinnerTrack: {
-    width: "100%",
-    height: 6,
-    background: "#e0e0e0",
-    borderRadius: 99,
-    overflow: "hidden",
-    marginBottom: 14,
-  },
-  spinnerFill: {
-    height: "100%",
-    background: "linear-gradient(90deg, #6c63ff, #ff6b6b)",
-    borderRadius: 99,
-    transition: "width 0.3s ease",
-  },
-  loadText: {
-    fontSize: 14,
-    color: "#555",
-    margin: 0,
-  },
-  errorBox: {
-    textAlign: "center",
-    padding: 32,
-  },
-  errorText: {
-    fontSize: 16,
-    fontWeight: 600,
-    color: "#c0392b",
-    margin: "12px 0 4px",
-  },
-  errorSub: {
-    fontSize: 13,
-    color: "#888",
-    margin: 0,
-  },
-  code: {
-    background: "#f0f0f0",
-    padding: "2px 6px",
-    borderRadius: 4,
-    fontSize: 12,
-    fontFamily: "monospace",
-  },
-  hint: {
-    position: "absolute",
-    top: 16,
-    left: "50%",
-    transform: "translateX(-50%)",
-    background: "rgba(0,0,0,0.55)",
-    color: "#fff",
-    fontSize: 12,
-    padding: "6px 14px",
-    borderRadius: 99,
-    letterSpacing: "0.02em",
-    pointerEvents: "none",
-    animation: "fadeHint 3s ease forwards",
-    zIndex: 5,
-  },
-  hintIcon: {
-    marginRight: 4,
-    fontSize: 14,
-    display: "inline-block",
-  },
-  controls: {
-    position: "absolute",
-    bottom: 16,
-    right: 16,
-    display: "flex",
-    gap: 8,
-    zIndex: 5,
-  },
-  btn: {
-    background: "rgba(255,255,255,0.9)",
-    border: "1px solid rgba(0,0,0,0.12)",
-    borderRadius: 10,
-    padding: "7px 14px",
-    fontSize: 13,
-    fontWeight: 500,
-    cursor: "pointer",
-    backdropFilter: "blur(4px)",
-    color: "#333",
-    transition: "background 0.2s",
-    boxShadow: "0 2px 8px rgba(0,0,0,0.1)",
-  },
-  label: {
-    position: "absolute",
-    bottom: 20,
-    left: 20,
-    fontSize: 13,
-    fontWeight: 600,
-    color: "rgba(0,0,0,0.45)",
-    letterSpacing: "0.06em",
-    textTransform: "uppercase",
-    zIndex: 5,
-  },
-};

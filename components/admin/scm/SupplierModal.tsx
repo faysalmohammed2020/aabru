@@ -43,6 +43,8 @@ import {
   type SupplierCompanyType,
   type SupplierDocumentType,
 } from "@/lib/supplier-documents";
+import { toCssLength } from "@/lib/css-values";
+import type { CSSProperties } from "react";
 
 type SupplierDocumentDraft = {
   type: SupplierDocumentType;
@@ -154,18 +156,18 @@ export default function SupplierModal({
 
   const documentSections = SUPPLIER_DOCUMENT_SECTIONS[form.companyType];
 
-  const DocumentUploadCard = ({ 
-    type, 
-    draft, 
-    disabled, 
-    onFileChange, 
-    onRemove 
-  }: { 
-    type: SupplierDocumentType; 
-    draft: any; 
-    disabled: boolean; 
-    onFileChange: (type: SupplierDocumentType, file: File | null) => void; 
-    onRemove: (type: SupplierDocumentType) => void; 
+  const DocumentUploadCard = ({
+    type,
+    draft,
+    disabled,
+    onFileChange,
+    onRemove
+  }: {
+    type: SupplierDocumentType;
+    draft: any;
+    disabled: boolean;
+    onFileChange: (type: SupplierDocumentType, file: File | null) => void;
+    onRemove: (type: SupplierDocumentType) => void;
   }) => {
     const hasSavedFile = Boolean(draft?.fileUrl && !draft?.removed);
     const hasPendingFile = Boolean(draft?.file);
@@ -347,8 +349,8 @@ export default function SupplierModal({
 
               <div className="mt-3 sm:mt-4 h-2 overflow-hidden rounded-full bg-muted">
                 <div
-                  className="h-full rounded-full bg-gradient-to-r from-primary to-success transition-all"
-                  style={{ width: `${documentSummary.progress}%` }}
+                  className={cn("h-full rounded-full bg-gradient-to-r from-primary to-success transition-all", "w-[var(--ui-width)]")}
+                  style={{ "--ui-width": toCssLength(`${documentSummary.progress}%`) } as CSSProperties}
                 />
               </div>
 
@@ -611,7 +613,7 @@ export default function SupplierModal({
                 })}
               </div>
             )}
-            
+
             {/* Create Category Form */}
             <div className="space-y-2 pt-2 border-t border-border/50">
               <p className="text-xs font-medium text-muted-foreground">

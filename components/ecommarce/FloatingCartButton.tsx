@@ -27,6 +27,8 @@ import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { useLocale, useTranslations } from "next-intl";
 import { cartItemNeedsVariantSelection } from "@/lib/cart-variant";
+import { toCssLength } from "@/lib/css-values";
+import type { CSSProperties } from "react";
 
 const STORAGE_KEY = "floating-cart-position";
 const BUTTON_WIDTH_MOBILE = 48;
@@ -445,10 +447,10 @@ export default function FloatingCartButton() {
 
   const fetchItemVariants = async (item: CartItemWithVariants) => {
     if (itemVariants[item.id]) return itemVariants[item.id];
-    
+
     // Add to loading state
     setLoadingVariants(prev => new Set([...prev, item.id]));
-    
+
     try {
       const res = await fetch(`/api/products/${item.productId}?view=storefront`);
       if (!res.ok) throw new Error(`Product request failed with ${res.status}`);
@@ -477,12 +479,12 @@ export default function FloatingCartButton() {
   };
 
   const handleExpandItem = async (item: CartItemWithVariants) => {
-    setExpandedItems(prev => 
-      prev.has(item.id) 
+    setExpandedItems(prev =>
+      prev.has(item.id)
         ? new Set([...prev].filter(id => id !== item.id))
         : new Set([...prev, item.id])
     );
-    
+
     // Fetch variants if not already loaded
     if (!itemVariants[item.id] && !item.variantId) {
       await fetchItemVariants(item);
@@ -550,18 +552,8 @@ export default function FloatingCartButton() {
       {/* Flying image animation */}
       {flyingItem && (
         <div
-          className="fixed pointer-events-none z-[100] overflow-hidden border border-white/70 bg-white/90 shadow-2xl transition-all"
-          style={{
-            left: flyingItem.left,
-            top: flyingItem.top,
-            width: flyingItem.width,
-            height: flyingItem.height,
-            opacity: flyingItem.opacity,
-            borderRadius: `${flyingItem.borderRadius}px`,
-            transform: `translate(${flyingItem.translateX}px, ${flyingItem.translateY}px)`,
-            transitionDuration: "2400ms",
-            transitionTimingFunction: "cubic-bezier(0.22, 1, 0.36, 1)",
-          }}
+          className={cn("fixed pointer-events-none z-[100] overflow-hidden border border-white/70 bg-white/90 shadow-2xl transition-all", "left-[var(--ui-left)] top-[var(--ui-top)] w-[var(--ui-width)] h-[var(--ui-height)] opacity-[var(--ui-opacity)] rounded-[var(--ui-border-radius)] [transform:var(--ui-transform)] [transition-duration:2400ms] [transition-timing-function:cubic-bezier(0.22,_1,_0.36,_1)]")}
+          style={{ "--ui-left": toCssLength(flyingItem.left), "--ui-top": toCssLength(flyingItem.top), "--ui-width": toCssLength(flyingItem.width), "--ui-height": toCssLength(flyingItem.height), "--ui-opacity": flyingItem.opacity, "--ui-border-radius": toCssLength(`${flyingItem.borderRadius}px`), "--ui-transform": `translate(${flyingItem.translateX}px, ${flyingItem.translateY}px)` } as CSSProperties}
         >
           <Image
             src={flyingItem.image || "/placeholder.svg"}
@@ -594,16 +586,12 @@ export default function FloatingCartButton() {
             if (suppressClickRef.current) return;
             setOpen(true);
           }}
-          style={{
-            left: position.x,
-            top: position.y,
-            touchAction: "none",
-          }}
-          className={`fixed z-50 flex min-w-[48px] flex-col items-center rounded-xl border border-border bg-primary py-1 md:py-2 text-primary-foreground shadow-lg transition sm:min-w-[68px] sm:px-3 ${
+          style={{ "--ui-left": toCssLength(position.x), "--ui-top": toCssLength(position.y) } as CSSProperties}
+          className={cn(`fixed z-50 flex min-w-[48px] flex-col items-center rounded-xl border border-border bg-primary py-1 md:py-2 text-primary-foreground shadow-lg transition sm:min-w-[68px] sm:px-3 ${
             dragging
               ? "cursor-grabbing scale-105 shadow-2xl"
               : "cursor-grab hover:shadow-xl"
-          } ${animate ? "animate-bounce-in" : ""}`}
+          } ${animate ? "animate-bounce-in" : ""}`, "left-[var(--ui-left)] top-[var(--ui-top)] touch-none")}
           aria-label={t("openDrawer")}
         >
           <div className="relative">
@@ -664,8 +652,8 @@ export default function FloatingCartButton() {
                     <div
                       key={`${item.id}-${item.variantId ?? "base"}`}
                       className={`overflow-hidden rounded-md border bg-card ${
-                        needsVariantSelection 
-                          ? 'border-orange-200 bg-orange-50' 
+                        needsVariantSelection
+                          ? 'border-orange-200 bg-orange-50'
                           : 'border-border'
                       }`}
                     >
@@ -696,7 +684,7 @@ export default function FloatingCartButton() {
                           <div className="mb-2">
                             <span className="text-sm font-medium text-orange-800">{t("selectVariant")}:</span>
                           </div>
-                          
+
                           <div className="mt-3 space-y-2">
                             {loadingVariants.has(item.id) ? (
                               <div className="flex items-center justify-center py-4">
@@ -822,8 +810,8 @@ export default function FloatingCartButton() {
                   onClick={handleCheckout}
                   disabled={cartItems.length === 0 || hasUnselectedVariants}
                   className={`h-auto min-h-12 max-w-full whitespace-normal rounded-md px-4 py-3 text-primary-foreground hover:bg-primary disabled:bg-muted disabled:text-muted-foreground ${
-                    hasUnselectedVariants 
-                      ? 'bg-orange-100 text-orange-600 hover:bg-orange-200' 
+                    hasUnselectedVariants
+                      ? 'bg-orange-100 text-orange-600 hover:bg-orange-200'
                       : 'bg-primary'
                   }`}
                 >
@@ -835,7 +823,7 @@ export default function FloatingCartButton() {
           </div>
         </SheetContent>
       </Sheet>
-      
+
           </>
   );
 }

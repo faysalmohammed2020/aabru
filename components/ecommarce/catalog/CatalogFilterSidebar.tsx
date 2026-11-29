@@ -6,6 +6,9 @@ import { Filter, X } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import Link from "./CatalogLink";
 import { Sheet, SheetClose, SheetDescription, SheetOverlay, SheetPortal, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
+import { cn as mergeTailwindClasses } from "@/lib/utils";
+import { toCssLength } from "@/lib/css-values";
+import type { CSSProperties } from "react";
 
 const DESKTOP_QUERY = "(min-width: 1024px)";
 function subscribeToViewport(onChange: () => void) {
@@ -65,7 +68,7 @@ export default function CatalogFilterSidebar({ children, activeFilterCount }: {
 
   return (
     <Sheet open={open} onOpenChange={setOpen}>
-      <div className="fixed inset-x-0 z-40 flex h-14 items-center justify-between gap-3 border-b bg-background/95 px-3 shadow-sm backdrop-blur sm:px-6 lg:hidden" style={{ top: headerHeight }}>
+      <div className={mergeTailwindClasses("fixed inset-x-0 z-40 flex h-14 items-center justify-between gap-3 border-b bg-background/95 px-3 shadow-sm backdrop-blur sm:px-6 lg:hidden", "top-[var(--ui-top)]")} style={{ "--ui-top": toCssLength(headerHeight) } as CSSProperties}>
         <SheetTrigger asChild>
           <button type="button" className="inline-flex h-10 items-center gap-2 rounded-lg border bg-card px-4 text-sm font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
             <Filter className="h-4 w-4 text-primary" aria-hidden="true" />{t("filters")}{badge}

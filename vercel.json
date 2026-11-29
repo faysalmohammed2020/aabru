@@ -1,5 +1,5 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "buildCommand": "npx prisma db seed && npm run build"
+  "buildCommand": "npm run build"
 }
  

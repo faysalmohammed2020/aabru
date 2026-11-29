@@ -5,6 +5,7 @@ import dynamic from "next/dynamic";
 import { useTranslations } from "next-intl";
 import type { Map as LeafletMap } from "leaflet";
 import "leaflet/dist/leaflet.css";
+import { cn as mergeTailwindClasses } from "@/lib/utils";
 
 const MapContainer = dynamic(
   () => import("react-leaflet").then((mod) => mod.MapContainer),
@@ -291,11 +292,7 @@ export default function WarehouseLocationPicker({
 
   return (
     <div className="space-y-2">
-      <style global jsx>{`
-        .leaflet-marker-icon {
-          cursor: pointer;
-        }
-      `}</style>
+
       {title ? <div className="text-sm font-medium">{title}</div> : null}
       {description ? (
         <p className="text-xs text-muted-foreground">{description}</p>
@@ -307,14 +304,14 @@ export default function WarehouseLocationPicker({
         <MapContainer
           center={center}
           zoom={13}
-          style={{ height: "100%", width: "100%" }}
+
           zoomControl
           ref={(map) => {
             if (map && !mapRef.current) {
               mapRef.current = map;
             }
           }}
-          className="z-10"
+          className={mergeTailwindClasses("z-10", "h-full w-full")}
           whenReady={() => {
             // Map is fully ready
           }}

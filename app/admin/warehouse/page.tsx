@@ -35,6 +35,7 @@ import {
   Warehouse as WarehouseType,
   WarehouseMapData,
 } from "@/lib/types/warehouse";
+import { cn as mergeTailwindClasses } from "@/lib/utils";
 
 type WarehouseOption = {
   id: number;
@@ -671,9 +672,9 @@ export default function WarehouseDashboardPage() {
                     ) : (
                       <div className="relative">
                         <div
-                          className="absolute inset-0 flex items-center justify-center bg-background/80 z-50"
+                          className={mergeTailwindClasses("absolute inset-0 flex items-center justify-center bg-background/80 z-50", "hidden")}
                           id="map-error-boundary"
-                          style={{ display: "none" }}
+
                         >
                           <div className="text-center">
                             <Map className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
@@ -709,7 +710,8 @@ export default function WarehouseDashboardPage() {
                             const errorBoundary =
                               document.getElementById("map-error-boundary");
                             if (errorBoundary) {
-                              errorBoundary.style.display = "flex";
+                              errorBoundary.classList.remove("hidden");
+                              errorBoundary.classList.add("flex");
                             }
                           }}
                         />

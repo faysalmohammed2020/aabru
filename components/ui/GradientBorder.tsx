@@ -1,4 +1,5 @@
 import React from 'react';
+import { cn as mergeTailwindClasses } from "@/lib/utils";
 
 interface GradientBorderProps {
   children: React.ReactNode;
@@ -7,46 +8,21 @@ interface GradientBorderProps {
   animated?: boolean;
 }
 
-function GradientBorder({ 
-  children, 
-  className = "", 
+function GradientBorder({
+  children,
+  className = "",
   borderRadius = "rounded-2xl",
-  animated = true 
+  animated = true
 }: GradientBorderProps) {
   return (
     <>
-      <div 
-        className={`${borderRadius} ${className} ${animated ? 'animate-border' : ''}`}
-        style={{
-          background: 'linear-gradient(45deg, #080b11, #172033) padding-box, conic-gradient(from var(--border-angle), #475569 80%, #6366f1 86%, #818cf8 90%, #6366f1 94%, #475569) border-box',
-          backgroundClip: 'padding-box, border-box',
-          border: '2px solid transparent',
-          '--border-angle': '0deg'
-        } as React.CSSProperties}
+      <div
+        className={mergeTailwindClasses(`${borderRadius} ${className} ${animated ? 'animate-border' : ''}`, "[background:linear-gradient(45deg,_#080b11,_#172033)_padding-box,_conic-gradient(from_var(--border-angle),_#475569_80%,_#6366f1_86%,_#818cf8_90%,_#6366f1_94%,_#475569)_border-box] [background-clip:padding-box,_border-box] [border:2px_solid_transparent] [--border-angle:0deg]")}
+
       >
         {children}
       </div>
-      {animated && (
-        <style dangerouslySetInnerHTML={{
-          __html: `
-            @supports (property: --border-angle) {
-              @property --border-angle {
-                inherits: false;
-                initial-value: 0deg;
-                syntax: '<angle>';
-              }
-            }
 
-            @keyframes border {
-              to { --border-angle: 360deg; }
-            }
-
-            .animate-border {
-              animation: border 4s linear infinite;
-            }
-          `
-        }} />
-      )}
     </>
   );
 }

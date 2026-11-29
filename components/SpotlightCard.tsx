@@ -1,4 +1,6 @@
 import React, { useRef, useState } from 'react';
+import { cn as mergeTailwindClasses } from "@/lib/utils";
+import type { CSSProperties } from "react";
 
 interface Position {
   x: number;
@@ -56,11 +58,8 @@ const SpotlightCard: React.FC<SpotlightCardProps> = ({
       className={`relative rounded-3xl border border-border bg-card overflow-hidden ${className}`}
     >
       <div
-        className="pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-500 ease-in-out"
-        style={{
-          opacity,
-          background: `radial-gradient(circle at ${position.x}px ${position.y}px, ${spotlightColor}, transparent 80%)`
-        }}
+        className={mergeTailwindClasses("pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-500 ease-in-out", "opacity-[var(--ui-opacity)] [background:var(--ui-background)]")}
+        style={{ "--ui-opacity": opacity, "--ui-background": `radial-gradient(circle at ${position.x}px ${position.y}px, ${spotlightColor}, transparent 80%)` } as CSSProperties}
       />
       {children}
     </div>

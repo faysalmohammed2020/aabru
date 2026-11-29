@@ -465,7 +465,7 @@ export default function MapComponent({
         <MapContainer
           center={[23.685, 90.3563]}
           zoom={7}
-          style={{ height: "100%", width: "100%" }}
+          className="h-full w-full"
           zoomControl={false}
           minZoom={6}
           maxBounds={[
@@ -646,18 +646,7 @@ export default function MapComponent({
       )}
 
       {/* Custom CSS for weather icons */}
-      <style jsx global>{`
-        .weather-remark-icon {
-          border-radius: 0;
-          box-shadow: none;
-          border: none;
-        }
-        .default-station-icon {
-          border-radius: 0;
-          box-shadow: none;
-          border: none;
-        }
-      `}</style>
+
     </div>
   );
 }

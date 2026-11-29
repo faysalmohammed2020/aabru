@@ -5,6 +5,7 @@ import { useEffect, useRef } from "react";
 import { X } from "lucide-react";
 import { useCart } from "@/components/ecommarce/CartContext";
 import { useStorefrontSettings } from "@/providers/storefront-settings-provider";
+import { lockBodyScroll } from "@/lib/body-scroll-lock";
 
 export function EditorialBag({ open, onClose }: { open: boolean; onClose: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
@@ -13,13 +14,12 @@ export function EditorialBag({ open, onClose }: { open: boolean; onClose: () => 
   useEffect(() => {
     if (!open) return;
     const element = dialog.current;
-    const previousOverflow = document.body.style.overflow;
+    const releaseScroll = lockBodyScroll();
     const previousFocus = document.activeElement;
     element?.showModal();
-    document.body.style.overflow = "hidden";
     return () => {
       element?.close();
-      document.body.style.overflow = previousOverflow;
+      releaseScroll();
       if (previousFocus instanceof HTMLElement && previousFocus.isConnected) previousFocus.focus();
     };
   }, [open]);

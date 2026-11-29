@@ -14,14 +14,17 @@ import {
 } from "react-leaflet";
 import "leaflet/dist/leaflet.css";
 import L from "leaflet";
-import { 
-  Search, 
-  AlertCircle, 
-  Package, 
-  Truck, 
+import {
+  Search,
+  AlertCircle,
+  Package,
+  Truck,
   CheckCircle,
-  MapPin 
+  MapPin
 } from "lucide-react";
+import { cn as mergeTailwindClasses } from "@/lib/utils";
+import { toCssLength } from "@/lib/css-values";
+import type { CSSProperties } from "react";
 
 type ShipmentStatusType =
   | "PENDING"
@@ -261,11 +264,11 @@ function MultiShipmentsMap({ shipments }: { shipments: ShipmentRow[] }) {
     ) / warehouseData.length;
 
   return (
-    <div className="h-[530px] w-full rounded-[22px] overflow-hidden border border-border/60 bg-card">
+    <div className="h-[530px] w-full rounded-[22px] overflow-hidden border border-border/60 bg-card" data-tailwind-scope="tw-app-admin-warehouse-logistics-page-0">
       <MapContainer
         center={[avgLat, avgLng]}
         zoom={8}
-        style={{ height: "100%", width: "100%" }}
+        className="h-full w-full"
         zoomControl={false}
         attributionControl={false}
       >
@@ -319,19 +322,7 @@ function MultiShipmentsMap({ shipments }: { shipments: ShipmentRow[] }) {
         })}
       </MapContainer>
 
-      <style jsx>{`
-        .custom-div-icon {
-          background: transparent;
-          border: none;
-        }
-        :global(.leaflet-popup-content-wrapper) {
-          border-radius: 8px;
-        }
-        :global(.leaflet-popup-content) {
-          margin: 0;
-          line-height: 1.4;
-        }
-      `}</style>
+
     </div>
   );
 }
@@ -416,11 +407,11 @@ function ShipmentTrackingMap({ shipment }: { shipment: ShipmentRow | null }) {
   const currentPosition = routeCoordinates[currentPositionIndex];
 
   return (
-    <div className="h-64 w-full rounded-[22px] overflow-hidden border border-border/60 bg-card">
+    <div className="h-64 w-full rounded-[22px] overflow-hidden border border-border/60 bg-card" data-tailwind-scope="tw-app-admin-warehouse-logistics-page-1">
       <MapContainer
         center={routeCoordinates[0]}
         zoom={10}
-        style={{ height: "100%", width: "100%" }}
+        className="h-full w-full"
         zoomControl={false}
         attributionControl={false}
       >
@@ -574,25 +565,7 @@ function ShipmentTrackingMap({ shipment }: { shipment: ShipmentRow | null }) {
         )}
       </MapContainer>
 
-      <style jsx>{`
-        .custom-div-icon {
-          background: transparent;
-          border: none;
-        }
-        .current-position-marker {
-          z-index: 1000 !important;
-        }
-        .delivery-location-marker {
-          z-index: 999 !important;
-        }
-        :global(.leaflet-popup-content-wrapper) {
-          border-radius: 8px;
-        }
-        :global(.leaflet-popup-content) {
-          margin: 0;
-          line-height: 1.4;
-        }
-      `}</style>
+
     </div>
   );
 }
@@ -1037,8 +1010,8 @@ export default function LogisticsPage() {
                         </span>
                         <div className="h-2.5 rounded-full bg-muted">
                           <div
-                            className="h-2.5 rounded-full bg-primary"
-                            style={{ width: `${row.count}%` }}
+                            className={mergeTailwindClasses("h-2.5 rounded-full bg-primary", "w-[var(--ui-width)]")}
+                            style={{ "--ui-width": toCssLength(`${row.count}%`) } as CSSProperties}
                           />
                         </div>
                         <span className="text-right text-xs text-muted-foreground/70">
@@ -1067,8 +1040,8 @@ export default function LogisticsPage() {
                 >
                   <div className="flex h-40 items-end">
                     <div
-                      className="w-8 rounded-full bg-primary shadow-sm"
-                      style={{ height: `${bar.value}%` }}
+                      className={mergeTailwindClasses("w-8 rounded-full bg-primary shadow-sm", "h-[var(--ui-height)]")}
+                      style={{ "--ui-height": toCssLength(`${bar.value}%`) } as CSSProperties}
                     />
                   </div>
                   <span className="text-xs font-medium text-muted-foreground">
@@ -1108,8 +1081,8 @@ export default function LogisticsPage() {
                 {successBars.map((height, index) => (
                   <div
                     key={`${height}-${index}`}
-                    className="flex-1 rounded-full bg-primary"
-                    style={{ height: `${height}px` }}
+                    className={mergeTailwindClasses("flex-1 rounded-full bg-primary", "h-[var(--ui-height)]")}
+                    style={{ "--ui-height": toCssLength(`${height}px`) } as CSSProperties}
                   />
                 ))}
               </div>
@@ -1141,10 +1114,10 @@ export default function LogisticsPage() {
                   </span>
                   <div className="h-3 rounded-full bg-muted">
                     <div
-                      className={`h-3 rounded-full ${
+                      className={mergeTailwindClasses(`h-3 rounded-full ${
                         index % 2 === 0 ? "bg-primary" : "bg-secondary"
-                      }`}
-                      style={{ width: `${row.count}%` }}
+                      }`, "w-[var(--ui-width)]")}
+                      style={{ "--ui-width": toCssLength(`${row.count}%`) } as CSSProperties}
                     />
                   </div>
                   <span className="text-right text-xs font-semibold text-muted-foreground">

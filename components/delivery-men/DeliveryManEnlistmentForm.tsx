@@ -11,6 +11,9 @@ import {
   ReferencePerson,
 } from "./types";
 import { parseDocumentText } from "@/lib/document-parser";
+import { cn as mergeTailwindClasses } from "@/lib/utils";
+import { toCssLength } from "@/lib/css-values";
+import type { CSSProperties } from "react";
 
 type ErrorState = Record<string, string>;
 
@@ -655,8 +658,8 @@ export default function DeliveryManEnlistmentForm() {
           </div>
           <div className="h-2 rounded-full bg-muted">
             <div
-              className="h-2 rounded-full bg-primary transition-all"
-              style={{ width: `${progress}%` }}
+              className={mergeTailwindClasses("h-2 rounded-full bg-primary transition-all", "w-[var(--ui-width)]")}
+              style={{ "--ui-width": toCssLength(`${progress}%`) } as CSSProperties}
             />
           </div>
         </div>

@@ -92,6 +92,10 @@ import {
   Building2,
   Globe2,
 } from "lucide-react";
+import { cn as mergeTailwindClasses } from "@/lib/utils";
+import { toCssLength } from "@/lib/css-values";
+import { lockBodyScroll } from "@/lib/body-scroll-lock";
+import type { CSSProperties } from "react";
 
 const CATEGORIES_API = "/api/categories?view=storefront";
 
@@ -497,20 +501,20 @@ function MobileCategoryTree({
         {level > 0 && (
           <>
             <span
-              className="absolute bottom-0 top-0 w-px bg-border/70"
-              style={{ left: markerLeft }}
+              className={mergeTailwindClasses("absolute bottom-0 top-0 w-px bg-border/70", "left-[var(--ui-left)]")}
+              style={{ "--ui-left": toCssLength(markerLeft) } as CSSProperties}
             />
 
             <span
-              className="absolute h-px w-3 bg-border/70"
-              style={{ left: markerLeft, top: 28 }}
+              className={mergeTailwindClasses("absolute h-px w-3 bg-border/70", "left-[var(--ui-left)] top-7")}
+              style={{ "--ui-left": toCssLength(markerLeft) } as CSSProperties}
             />
           </>
         )}
 
         <div
-          className="flex items-center justify-between gap-3 py-1 transition-colors hover:bg-muted/30"
-          style={{ paddingLeft: padLeft, paddingRight: 10 }}
+          className={mergeTailwindClasses("flex items-center justify-between gap-3 py-1 transition-colors hover:bg-muted/30", "pl-[var(--ui-padding-left)] pr-2.5")}
+          style={{ "--ui-padding-left": toCssLength(padLeft) } as CSSProperties}
         >
           <button
             type="button"
@@ -876,12 +880,10 @@ export default function Header({
 
     setMobileSearchOpen(false);
 
-    const prev = document.body.style.overflow;
-
-    document.body.style.overflow = "hidden";
+    const releaseScroll = lockBodyScroll();
 
     return () => {
-      document.body.style.overflow = prev;
+      releaseScroll();
     };
   }, [mobileMenuOpen]);
 
@@ -1630,8 +1632,8 @@ export default function Header({
           <div
             ref={navMenuRef}
             dir={getLocaleDirection(locale as AppLocale)}
-            className="fixed z-[10000] hidden md:block"
-            style={{ left: navMenuPos.left, top: navMenuPos.top }}
+            className={mergeTailwindClasses("fixed z-[10000] hidden md:block", "left-[var(--ui-left)] top-[var(--ui-top)]")}
+            style={{ "--ui-left": toCssLength(navMenuPos.left), "--ui-top": toCssLength(navMenuPos.top) } as CSSProperties}
             onMouseEnter={clearNavCloseTimer}
             onMouseLeave={scheduleNavClose}
           >

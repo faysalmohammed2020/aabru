@@ -27,6 +27,7 @@ import { useTranslations } from "next-intl";
 import ProductListTracker from "@/components/analytics/ProductListTracker";
 import { toGA4Item } from "@/lib/analytics/ecommerce";
 import { useStorefrontSettings } from "@/providers/storefront-settings-provider";
+import { cn as mergeTailwindClasses } from "@/lib/utils";
 
 type ApiVariant = {
   stock?: number | string | null;
@@ -307,8 +308,8 @@ export default function BestSelling({
 
           <div
             ref={scrollerRef}
-            className="flex snap-x snap-mandatory gap-4 overflow-x-auto scroll-smooth pb-4 sm:gap-6"
-            style={{ scrollbarWidth: "none" }}
+            className={mergeTailwindClasses("flex snap-x snap-mandatory gap-4 overflow-x-auto scroll-smooth pb-4 sm:gap-6", "[scrollbar-width:none]")}
+
           >
             {loading
               ? Array.from({ length: 5 }).map((_, i) => (

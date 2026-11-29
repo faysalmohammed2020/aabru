@@ -3,6 +3,8 @@
 import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Loader2, X } from "lucide-react";
+import { cn as mergeTailwindClasses } from "@/lib/utils";
+import type { CSSProperties } from "react";
 
 interface PdfViewerProps {
   pdfUrl?: string;
@@ -128,13 +130,10 @@ export default function PdfViewer({ pdfUrl, onClose }: PdfViewerProps) {
           title="PDF Viewer"
           width="100%"
           height="100%"
-          style={{
-            border: "none",
-            visibility: isPdfLoaded ? "visible" : "hidden",
-          }}
+          style={{ "--ui-visibility": isPdfLoaded ? "visible" : "hidden" } as CSSProperties}
           onLoad={handleIframeLoad}
           onError={handleIframeError}
-          className="w-full h-full"
+          className={mergeTailwindClasses("w-full h-full", "[border:none] [visibility:var(--ui-visibility)]")}
         />
       </div>
     </div>

@@ -34,6 +34,7 @@ import {
 import ProductCardCompact from "./ProductCard";
 import GradientBorder from "@/components/ui/GradientBorder";
 import SliderNavButton from "./SliderNavButton";
+import { cn as mergeTailwindClasses } from "@/lib/utils";
 
 type Category = {
   id: number | string;
@@ -583,8 +584,8 @@ export default function NewArrivals({
 
           <div
             ref={scrollerRef}
-            className="flex snap-x snap-mandatory gap-4 overflow-x-auto scroll-smooth pb-4 sm:gap-6"
-            style={{ scrollbarWidth: "none" }}
+            className={mergeTailwindClasses("flex snap-x snap-mandatory gap-4 overflow-x-auto scroll-smooth pb-4 sm:gap-6", "[scrollbar-width:none]")}
+
           >
             {loading
               ? Array.from({ length: 5 }).map((_, i) => (

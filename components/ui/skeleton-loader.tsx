@@ -1,4 +1,6 @@
 import { cn } from "@/lib/utils"
+import { toCssLength } from "@/lib/css-values";
+import type { CSSProperties } from "react";
 
 interface SkeletonProps {
   className?: string;
@@ -8,12 +10,12 @@ interface SkeletonProps {
   lines?: number;
 }
 
-export function Skeleton({ 
-  className, 
-  variant = "default", 
-  width, 
+export function Skeleton({
+  className,
+  variant = "default",
+  width,
   height,
-  lines = 1 
+  lines = 1
 }: SkeletonProps) {
   const variantClasses = {
     default: "rounded-md",
@@ -22,10 +24,6 @@ export function Skeleton({
     rectangular: "rounded-none"
   }
 
-  const style = {
-    width: width || (variant === "text" ? "100%" : undefined),
-    height: height || (variant === "text" ? "1rem" : undefined)
-  }
 
   if (variant === "text" && lines > 1) {
     return (
@@ -33,14 +31,11 @@ export function Skeleton({
         {Array.from({ length: lines }).map((_, i) => (
           <div
             key={i}
-            className={cn(
+            className={cn(cn(
               "h-4 bg-gradient-to-r from-gray-200 via-gray-300 to-gray-200 animate-pulse rounded",
               variantClasses[variant]
-            )}
-            style={{
-              width: i === lines - 1 ? "70%" : (width || "100%"),
-              height: height || "1rem"
-            }}
+            ), "w-[var(--ui-width)] h-[var(--ui-height)]")}
+            style={{ "--ui-width": toCssLength(i === lines - 1 ? "70%" : (width || "100%")), "--ui-height": toCssLength(height || "1rem") } as CSSProperties}
           />
         ))}
       </div>
@@ -49,12 +44,12 @@ export function Skeleton({
 
   return (
     <div
-      className={cn(
+      className={cn(cn(
         "bg-gradient-to-r from-gray-200 via-gray-300 to-gray-200 animate-pulse",
         variantClasses[variant],
         className
-      )}
-      style={style}
+      ), (width || variant === "text") && "w-[var(--ui-width)]", (height || variant === "text") && "h-[var(--ui-height)]")}
+      style={{ "--ui-width": toCssLength(width || (variant === "text" ? "100%" : undefined)), "--ui-height": toCssLength(height || (variant === "text" ? "1rem" : undefined)) } as CSSProperties}
     />
   )
 }
@@ -72,9 +67,9 @@ export function BookDetailSkeleton() {
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-12 mb-12">
           {/* Book Image Skeleton */}
           <div className="rounded-2xl border border-border bg-card p-6 shadow-sm">
-            <Skeleton 
-              className="w-full h-[400px] lg:h-[500px] rounded-xl" 
-              variant="rectangular" 
+            <Skeleton
+              className="w-full h-[400px] lg:h-[500px] rounded-xl"
+              variant="rectangular"
             />
             {/* Action Buttons Skeleton */}
             <div className="mt-6 grid grid-cols-2 gap-3">
@@ -87,7 +82,7 @@ export function BookDetailSkeleton() {
           <div className="rounded-2xl border border-border bg-card p-6 shadow-sm lg:p-8">
             {/* Category Skeleton */}
             <Skeleton width={100} height={20} className="mb-4" />
-            
+
             {/* Title Skeleton */}
             <Skeleton width="90%" height={36} className="mb-4" />
             <Skeleton width="70%" height={36} className="mb-4" />

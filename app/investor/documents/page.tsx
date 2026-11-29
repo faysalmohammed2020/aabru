@@ -12,6 +12,9 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { SkeletonCards, SkeletonForm } from "@/components/investor/InvestorSkeleton";
 import { statusBadge, shortDateTime } from "@/lib/investor-status";
+import { cn as mergeTailwindClasses } from "@/lib/utils";
+import { toCssLength } from "@/lib/css-values";
+import type { CSSProperties } from "react";
 
 type InvestorDocument = {
   id: number;
@@ -219,8 +222,8 @@ export default function InvestorDocumentsPage() {
                   </div>
                   <div className="h-2 w-full overflow-hidden rounded-full bg-muted">
                     <div
-                      className="h-full rounded-full bg-primary transition-all duration-300"
-                      style={{ width: `${uploadProgress}%` }}
+                      className={mergeTailwindClasses("h-full rounded-full bg-primary transition-all duration-300", "w-[var(--ui-width)]")}
+                      style={{ "--ui-width": toCssLength(`${uploadProgress}%`) } as CSSProperties}
                     />
                   </div>
                 </div>

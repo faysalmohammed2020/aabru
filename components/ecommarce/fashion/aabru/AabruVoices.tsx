@@ -5,6 +5,8 @@ import { usePathname, useRouter } from "next/navigation";
 import { Loader2, MessageCircleQuestion, PenLine, Star, X } from "lucide-react";
 import { toast } from "sonner";
 import { useSession } from "@/lib/auth-client";
+import { toCssLength } from "@/lib/css-values";
+import type { CSSProperties } from "react";
 
 type Review = { id: number; userId: string; rating: number; comment: string | null; createdAt: string; user: { name: string | null } };
 type Question = { id: number; question: string; answer: string | null; createdAt: string; user: { name: string | null }; answeredBy: { name: string | null } | null };
@@ -133,7 +135,7 @@ export function AabruVoices({ productId }: { productId: number }) {
       <ul className="aabru-voices-bars" aria-label="Rating breakdown">
         {distribution.map(({ star, count }) => <li key={star}>
           <span>{star}<Star size={11} fill="currentColor" aria-hidden="true" /></span>
-          <span className="aabru-voices-bar"><span style={{ width: `${reviews.length ? (count / reviews.length) * 100 : 0}%` }} /></span>
+          <span className="aabru-voices-bar"><span className="w-[var(--ui-width)]" style={{ "--ui-width": toCssLength(`${reviews.length ? (count / reviews.length) * 100 : 0}%`) } as CSSProperties} /></span>
           <span>{count}</span>
         </li>)}
       </ul>

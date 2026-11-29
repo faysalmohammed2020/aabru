@@ -5,6 +5,9 @@ import { useRouter } from "next/navigation";
 import { useSession } from "@/lib/auth-client"; // তুমি header এ যেটা use করছো
 import { Star } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
+import { cn as mergeTailwindClasses } from "@/lib/utils";
+import { toCssLength } from "@/lib/css-values";
+import type { CSSProperties } from "react";
 
 type ReviewUser = {
   id: string;
@@ -66,10 +69,10 @@ function Stars({
             aria-label={t("rateStar", { value: v })}
           >
             <Star
-              style={{ width: size, height: size }}
-              className={cn(
+              style={{ "--ui-width": toCssLength(size), "--ui-height": toCssLength(size) } as CSSProperties}
+              className={mergeTailwindClasses(cn(
                 active ? "fill-yellow-400 text-yellow-400" : "text-muted-foreground"
-              )}
+              ), "w-[var(--ui-width)] h-[var(--ui-height)]")}
             />
           </button>
         );

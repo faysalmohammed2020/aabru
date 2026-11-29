@@ -15,7 +15,7 @@ export default function GoogleTagManager({ settings }: { settings: GoogleAnalyti
   return <>
     {googleDeliveryMode(publicSettings) === "gtm" && <noscript><iframe
       src={`https://www.googletagmanager.com/ns.html?id=${publicSettings.googleTagManagerId}`}
-      height="0" width="0" style={{ display: "none", visibility: "hidden" }} title="Google Tag Manager" /></noscript>}
+      height="0" width="0" className="hidden invisible"  title="Google Tag Manager" /></noscript>}
     <GoogleAnalyticsScripts settings={publicSettings} />
   </>;
 }

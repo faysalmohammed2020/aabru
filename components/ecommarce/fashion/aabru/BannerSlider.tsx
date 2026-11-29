@@ -5,6 +5,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, ArrowRight } from "lucide-react";
 import type { AabruBanner } from "@/lib/aabru-home";
 import { ResponsivePicture } from "./ResponsivePicture";
+import { cn as mergeTailwindClasses } from "@/lib/utils";
+import type { CSSProperties } from "react";
 
 type Variant = "hero" | "strip";
 
@@ -45,7 +47,7 @@ export function BannerSlider({ banners, variant, interval = 5500 }: { banners: A
       touchX.current = null;
     }}
   >
-    <div className="aabru-slider-track" style={{ transform: `translate3d(${-index * 100}%,0,0)` }}>
+    <div className={mergeTailwindClasses("aabru-slider-track", "[transform:var(--ui-transform)]")} style={{ "--ui-transform": `translate3d(${-index * 100}%,0,0)` } as CSSProperties}>
       {banners.map((banner, position) => {
         const hasCopy = Boolean(banner.subtitle || banner.description || banner.buttonText);
         const content = <>
@@ -66,7 +68,7 @@ export function BannerSlider({ banners, variant, interval = 5500 }: { banners: A
       <button type="button" className="aabru-slider-arrow aabru-slider-prev" aria-label="Previous slide" onClick={() => go(index - 1)}><ChevronLeft size={22} /></button>
       <button type="button" className="aabru-slider-arrow aabru-slider-next" aria-label="Next slide" onClick={() => go(index + 1)}><ChevronRight size={22} /></button>
       <div className="aabru-slider-dots">
-        {banners.map((banner, position) => <button key={banner.id} type="button" aria-label={`Go to slide ${position + 1}`} aria-current={position === index} onClick={() => go(position)}><span style={position === index && !paused ? { animationDuration: `${interval}ms` } : undefined} /></button>)}
+        {banners.map((banner, position) => <button key={banner.id} type="button" aria-label={`Go to slide ${position + 1}`} aria-current={position === index} onClick={() => go(position)}><span className={position === index && !paused ? "[animation-duration:var(--ui-animation-duration)]" : undefined} style={{ "--ui-animation-duration": `${interval}ms` } as CSSProperties} /></button>)}
       </div>
     </> : null}
   </section>;

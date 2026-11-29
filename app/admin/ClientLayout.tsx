@@ -13,6 +13,7 @@ import {
   isDeliveryAdminShellRoute,
 } from "@/lib/dashboard-route";
 import { getLocaleDirection } from "@/i18n/config";
+import { lockBodyScroll } from "@/lib/body-scroll-lock";
 
 function AdminLoadingShell({ direction }: { direction: "ltr" | "rtl" }) {
   return (
@@ -145,9 +146,8 @@ function AdminLayoutContent({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     if (!openMobile) return;
-    const previousOverflow = document.body.style.overflow;
+    const releaseScroll = lockBodyScroll();
     const previousFocus = document.activeElement;
-    document.body.style.overflow = "hidden";
     const focusable = () => Array.from(mobilePanelRef.current?.querySelectorAll<HTMLElement>('a[href], button:not([disabled]), input:not([disabled])') ?? []).filter(element => element.getClientRects().length);
     const focusFrame = requestAnimationFrame(() => focusable()[0]?.focus());
     const onEscape = (event: KeyboardEvent) => {
@@ -166,7 +166,7 @@ function AdminLayoutContent({ children }: { children: React.ReactNode }) {
     document.addEventListener("keydown", onEscape);
     return () => {
       cancelAnimationFrame(focusFrame);
-      document.body.style.overflow = previousOverflow;
+      releaseScroll();
       document.removeEventListener("keydown", onEscape);
       desktop.removeEventListener("change", onResize);
       if (previousFocus instanceof HTMLElement && previousFocus.isConnected) previousFocus.focus();
@@ -185,16 +185,7 @@ function AdminLayoutContent({ children }: { children: React.ReactNode }) {
 
   return (
     <div dir={contentDirection} className="boed-admin flex min-h-screen bg-background relative">
-      <style>{`
-        .rbac-hide-dashboard-links a[href="/admin"],
-        .rbac-hide-dashboard-links a[href="/admin/analytics"] {
-          display: none !important;
-        }
 
-        .rbac-hide-overview-section nav > div:first-child {
-          display: none !important;
-        }
-      `}</style>
 
       {openMobile && (
         <div

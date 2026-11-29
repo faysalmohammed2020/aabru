@@ -19,6 +19,8 @@ import {
   Star,
 } from "lucide-react";
 import { toast } from "sonner";
+import { toCssLength } from "@/lib/css-values";
+import type { CSSProperties } from "react";
 
 interface Category {
   id: number;
@@ -250,11 +252,11 @@ export default function CategoryManager({
     return (
       <div key={node.id} className="min-w-0">
         <div
-          className={cn(
+          className={cn(cn(
             "group rounded-lg border border-transparent px-2 py-3 transition hover:border-border hover:bg-muted/40 sm:px-3",
             !node.isActive && "opacity-60",
-          )}
-          style={{ marginLeft: `${Math.min(level * 14, 42)}px` }}
+          ), "ml-[var(--ui-margin-left)]")}
+          style={{ "--ui-margin-left": toCssLength(`${Math.min(level * 14, 42)}px`) } as CSSProperties}
         >
           <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
             <div className="flex min-w-0 items-center gap-2 sm:gap-3">

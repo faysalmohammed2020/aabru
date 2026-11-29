@@ -10,6 +10,7 @@ import { useCart } from "@/components/ecommarce/CartContext";
 import { useWishlist } from "@/components/ecommarce/WishlistContext";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { signOut, useSession } from "@/lib/auth-client";
+import { lockBodyScroll } from "@/lib/body-scroll-lock";
 
 export type MenuProduct = { id: number; slug: string; name: string; image: string | null };
 
@@ -63,9 +64,8 @@ export function EditorialHeader({ highlights, categories, contactNumber, siteTit
   }, []);
   useEffect(() => {
     if (!mobileOpen) return;
-    const previous = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    return () => { document.body.style.overflow = previous; };
+    const releaseScroll = lockBodyScroll();
+    return () => { releaseScroll(); };
   }, [mobileOpen]);
 
   const active = typeof activeId === "number" ? roots.find(item => item.id === activeId) : undefined;

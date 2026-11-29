@@ -37,6 +37,8 @@ import BundleConfigurator, {
 import { useLocale, useTranslations } from "next-intl";
 import ProductViewTracker from "@/components/analytics/ProductViewTracker";
 import { toGA4Item } from "@/lib/analytics/ecommerce";
+import { cn as mergeTailwindClasses } from "@/lib/utils";
+import type { CSSProperties } from "react";
 
 const money = (value: number, currency: string, locale: string) => {
   if (currency.toUpperCase() === "BDT") {
@@ -302,11 +304,8 @@ export default function ProductPurchasePanel({
                 fill
                 priority
                 sizes="(max-width: 1024px) 100vw, 42vw"
-                className="object-contain transition-transform duration-200 ease-out motion-reduce:transition-none"
-                style={{
-                  transform: isImageZoomed ? "scale(2.1)" : "scale(1)",
-                  transformOrigin: `${imageZoomOrigin.x}% ${imageZoomOrigin.y}%`,
-                }}
+                className={mergeTailwindClasses("object-contain transition-transform duration-200 ease-out motion-reduce:transition-none", "[transform:var(--ui-transform)] origin-[var(--ui-transform-origin)]")}
+                style={{ "--ui-transform": isImageZoomed ? "scale(2.1)" : "scale(1)", "--ui-transform-origin": `${imageZoomOrigin.x}% ${imageZoomOrigin.y}%` } as CSSProperties}
               />
             </div>
 

@@ -4,6 +4,9 @@ import React, { useState, useRef, useMemo, useEffect } from "react";
 // import JoditEditor from "jodit-react";
 import dynamic from "next/dynamic";
 import { useTheme } from "next-themes";
+import { cn as mergeTailwindClasses } from "@/lib/utils";
+import { toCssLength } from "@/lib/css-values";
+import type { CSSProperties } from "react";
 
 const JoditEditor = dynamic(() => import("jodit-react"), { ssr: false });
 
@@ -96,42 +99,11 @@ const JoditEditorComponent: React.FC<JoditEditorProps> = ({
   };
 
   return (
-    <div 
-      className={`jodit-container ${currentTheme === "dark" ? "dark" : "light"}`}
-      style={{ 
-        width, 
-        height,
-        "--jodit-background-color": currentTheme === "dark" ? "#1f2937" : "#ffffff",
-        "--jodit-text-color": currentTheme === "dark" ? "#f3f4f6" : "#1f2937",
-        "--jodit-border-color": currentTheme === "dark" ? "#374151" : "#d1d5db",
-        "--jodit-toolbar-bg": currentTheme === "dark" ? "#111827" : "#f9fafb",
-      } as React.CSSProperties}
+    <div
+      className={mergeTailwindClasses(`jodit-container ${currentTheme === "dark" ? "dark" : "light"}`, "w-[var(--ui-width)] h-[var(--ui-height)]")}
+      style={{ "--ui-width": toCssLength(width), "--ui-height": toCssLength(height), "--jodit-background-color": currentTheme === "dark" ? "#1f2937" : "#ffffff", "--jodit-text-color": currentTheme === "dark" ? "#f3f4f6" : "#1f2937", "--jodit-border-color": currentTheme === "dark" ? "#374151" : "#d1d5db", "--jodit-toolbar-bg": currentTheme === "dark" ? "#111827" : "#f9fafb" } as CSSProperties} data-tailwind-scope="tw-components-admin-blog-JoditEditor-0"
     >
-      <style jsx>{`
-        .jodit-container.dark .jodit-toolbar {
-          background-color: var(--jodit-toolbar-bg) !important;
-          border-color: var(--jodit-border-color) !important;
-        }
-        .jodit-container.dark .jodit-toolbar__button {
-          color: var(--jodit-text-color) !important;
-        }
-        .jodit-container.dark .jodit-toolbar__button:hover {
-          background-color: var(--jodit-border-color) !important;
-        }
-        .jodit-container.dark .jodit-wysiwyg {
-          background-color: var(--jodit-background-color) !important;
-          color: var(--jodit-text-color) !important;
-        }
-        .jodit-container.light .jodit-wysiwyg {
-          background-color: var(--jodit-background-color) !important;
-          color: var(--jodit-text-color) !important;
-        }
-        .jodit-container.dark .jodit-status-bar {
-          background-color: var(--jodit-toolbar-bg) !important;
-          border-color: var(--jodit-border-color) !important;
-          color: var(--jodit-text-color) !important;
-        }
-      `}</style>
+
       <JoditEditor
         ref={editor}
         value={content}

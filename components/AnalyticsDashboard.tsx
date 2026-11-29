@@ -35,6 +35,9 @@ import {
   FaInternetExplorer,
 } from "react-icons/fa";
 import { useFormatter, useTranslations } from "next-intl";
+import { cn as mergeTailwindClasses } from "@/lib/utils";
+import { toCssLength } from "@/lib/css-values";
+import type { CSSProperties } from "react";
 
 interface Blog {
   id: number;
@@ -110,10 +113,8 @@ const TableSkeleton: React.FC<{ rows?: number; cols?: number }> = React.memo(
           {Array.from({ length: rows }).map((_, i) => (
             <div
               key={i}
-              className="grid gap-3"
-              style={{
-                gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`,
-              }}
+              className={mergeTailwindClasses("grid gap-3", "grid-cols-[var(--ui-grid-template-columns)]")}
+              style={{ "--ui-grid-template-columns": `repeat(${cols}, minmax(0, 1fr))` } as CSSProperties}
             >
               {Array.from({ length: cols }).map((__, j) => (
                 <SkeletonBox key={j} className="h-4" />
@@ -746,15 +747,13 @@ const AnalyticsDashboard: React.FC = () => {
                                 </span>
                                 <div className="w-24 bg-muted rounded-full h-2">
                                   <div
-                                    className="bg-analytics-chart-2 h-2 rounded-full"
-                                    style={{
-                                      width: `${Math.min(
+                                    className={mergeTailwindClasses("bg-analytics-chart-2 h-2 rounded-full", "w-[var(--ui-width)]")}
+                                    style={{ "--ui-width": toCssLength(`${Math.min(
                                         100,
                                         (p.views /
                                           (analytics.topPages[0]?.views || 1)) *
                                           100
-                                      )}%`,
-                                    }}
+                                      )}%`) } as CSSProperties}
                                   ></div>
                                 </div>
                               </div>
@@ -956,16 +955,14 @@ const AnalyticsDashboard: React.FC = () => {
                               </span>
                               <div className="w-32 bg-muted rounded-full h-2">
                                 <div
-                                  className="bg-analytics-chart-4 h-2 rounded-full transition-all duration-500"
-                                  style={{
-                                    width: `${Math.min(
+                                  className={mergeTailwindClasses("bg-analytics-chart-4 h-2 rounded-full transition-all duration-500", "w-[var(--ui-width)]")}
+                                  style={{ "--ui-width": toCssLength(`${Math.min(
                                       100,
                                       (c.count /
                                         (analytics.geo.countries[0]?.count ||
                                           1)) *
                                         100
-                                    )}%`,
-                                  }}
+                                    )}%`) } as CSSProperties}
                                 ></div>
                               </div>
                             </div>
@@ -1002,15 +999,13 @@ const AnalyticsDashboard: React.FC = () => {
                               </span>
                               <div className="w-32 bg-muted rounded-full h-2">
                                 <div
-                                  className="bg-analytics-chart-2 h-2 rounded-full transition-all duration-500"
-                                  style={{
-                                    width: `${Math.min(
+                                  className={mergeTailwindClasses("bg-analytics-chart-2 h-2 rounded-full transition-all duration-500", "w-[var(--ui-width)]")}
+                                  style={{ "--ui-width": toCssLength(`${Math.min(
                                       100,
                                       (c.count /
                                         (analytics.geo.cities[0]?.count || 1)) *
                                         100
-                                    )}%`,
-                                  }}
+                                    )}%`) } as CSSProperties}
                                 ></div>
                               </div>
                             </div>
@@ -1148,8 +1143,8 @@ const AnalyticsDashboard: React.FC = () => {
 
                               <div className="h-2 w-full rounded-full bg-muted overflow-hidden">
                                 <div
-                                  className="h-2 rounded-full bg-analytics-chart-1"
-                                  style={{ width: `${Math.min(100, p)}%` }}
+                                  className={mergeTailwindClasses("h-2 rounded-full bg-analytics-chart-1", "w-[var(--ui-width)]")}
+                                  style={{ "--ui-width": toCssLength(`${Math.min(100, p)}%`) } as CSSProperties}
                                 />
                               </div>
                             </div>
@@ -1189,8 +1184,8 @@ const AnalyticsDashboard: React.FC = () => {
 
                             <div className="h-2 w-full rounded-full bg-muted overflow-hidden">
                               <div
-                                className="h-2 rounded-full bg-analytics-chart-3"
-                                style={{ width: `${Math.min(100, p)}%` }}
+                                className={mergeTailwindClasses("h-2 rounded-full bg-analytics-chart-3", "w-[var(--ui-width)]")}
+                                style={{ "--ui-width": toCssLength(`${Math.min(100, p)}%`) } as CSSProperties}
                               />
                             </div>
                           </div>
