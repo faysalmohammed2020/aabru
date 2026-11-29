@@ -2,6 +2,7 @@ import { getPublicBlogIndex } from "@/lib/storefront-blogs";
 import { serializeJsonLd } from "@/lib/seo";
 import type { Metadata } from "next";
 import AllBlogs from "@/components/admin/blog/AllBlogs";
+import { AabruPageHero } from "@/components/ecommarce/fashion/aabru/InfoPage";
 import {
   getSiteSettingsForSeo,
   getSiteUrl,
@@ -11,7 +12,7 @@ import {
 export async function generateMetadata(): Promise<Metadata> {
   const settings = await getSiteSettingsForSeo();
   return {
-    title: "Guides and Updates",
+    title: "Journal",
     description:
       "Read practical guides, product explainers, buying advice and store updates from " +
       settings.siteTitle +
@@ -20,7 +21,7 @@ export async function generateMetadata(): Promise<Metadata> {
     alternates: { canonical: "/ecommerce/blogs" },
     openGraph: {
       type: "website",
-      title: `Guides and Updates | ${settings.siteTitle}`,
+      title: `Journal | ${settings.siteTitle}`,
       description:
         "Practical buying advice, product explainers and store updates.",
       url: "/ecommerce/blogs",
@@ -72,7 +73,7 @@ export default async function BlogsPage() {
   };
 
   return (
-    <main className="min-h-screen bg-background text-foreground">
+    <main className="aabru-page">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: serializeJsonLd(blogJsonLd) }}
@@ -81,19 +82,13 @@ export default async function BlogsPage() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: serializeJsonLd(breadcrumbJsonLd) }}
       />
-      <section className="border-b border-border bg-muted/35">
-        <div className="container mx-auto px-4 py-10">
-          <p className="text-xs font-bold uppercase tracking-[0.22em] text-primary">
-            Learn and compare
-          </p>
-          <h1 className="mt-3 text-3xl font-bold">Guides and updates</h1>
-          <p className="mt-3 max-w-2xl text-sm leading-7 text-muted-foreground">
-            Practical buying advice, product explainers and useful store updates
-            for informed purchase decisions.
-          </p>
-        </div>
-      </section>
-      <div className="container mx-auto px-4 py-8">
+      <AabruPageHero
+        crumb="Blog"
+        eyebrow="The Aabru journal"
+        title={<>Stories, style &amp; <em>inspiration.</em></>}
+        intro="Styling notes, festive edits, fabric care and news from the world of Aabru."
+      />
+      <div className="aabru-container aabru-page-blog">
         <AllBlogs initialBlogs={initialBlogs} initialTotalPages={Math.max(1, Math.ceil(count / 10))} />
       </div>
     </main>

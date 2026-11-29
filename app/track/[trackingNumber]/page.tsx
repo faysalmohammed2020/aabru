@@ -2,6 +2,9 @@
 
 import { use, useEffect, useMemo, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
+import { ArrowUpRight } from "lucide-react";
+import { AabruHelpBand, AabruPageHero } from "@/components/ecommarce/fashion/aabru/InfoPage";
+import { TrackJourney, TrackOrderForm, TrackSignInHint } from "@/components/ecommarce/fashion/aabru/TrackOrder";
 
 type TrackData = {
   trackingNumber?: string | null;
@@ -64,77 +67,50 @@ export default function TrackingPage({ params }: Props) {
     };
   }, [t, trackingNumber]);
 
-  const statusColor = useMemo(() => {
+  const tone = useMemo(() => {
     const s = data?.status?.toUpperCase();
-    if (s === "DELIVERED") return "text-emerald-600";
-    if (s === "RETURNED" || s === "CANCELLED") return "text-red-600";
-    if (s === "IN_TRANSIT" || s === "OUT_FOR_DELIVERY") return "text-blue-600";
-    return "text-amber-600";
+    if (s === "DELIVERED") return "success";
+    if (s === "RETURNED" || s === "CANCELLED" || s === "FAILED") return "danger";
+    return "brand";
   }, [data?.status]);
+  const statusLabel = data ? t(`statuses.${data.status.toLowerCase()}` as any) : "";
 
   return (
-    <div className="min-h-screen bg-background px-4 py-10">
-      <div className="mx-auto max-w-2xl rounded-2xl border border-border bg-card p-6">
-        <h1 className="text-2xl font-bold text-foreground">{t("title")}</h1>
-        <p className="mt-1 text-sm text-muted-foreground">
-          {t("trackingNumber")}: {trackingNumber || "..."}
-        </p>
-
-        {loading && <p className="mt-6 text-sm text-muted-foreground">{t("loading")}</p>}
-        {error && (
-          <div className="mt-6 rounded-md border border-destructive/20 bg-destructive/10 p-3 text-sm text-destructive">
-            {error}
-          </div>
-        )}
-
-        {!loading && !error && data && (
-          <div className="mt-6 space-y-3 text-sm">
-            <div className="rounded-md border border-border bg-muted/30 p-3">
-              <p>
-                <span className="font-semibold">{t("courier")}:</span>{" "}
-                {data.courier?.name || t("notAvailable")} {data.courier?.type ? `(${data.courier.type})` : ""}
-              </p>
-              <p>
-                <span className="font-semibold">{t("status")}:</span>{" "}
-                <span className={statusColor}>{t(`statuses.${data.status.toLowerCase()}` as any)}</span>
-              </p>
-              <p>
-                <span className="font-semibold">{t("courierStatus")}:</span>{" "}
-                {data.courierStatus || t("notAvailable")}
-              </p>
-              <p>
-                <span className="font-semibold">{t("updatedAt")}:</span>{" "}
-                {data.lastSyncedAt ? new Date(data.lastSyncedAt).toLocaleString(locale) : t("notAvailable")}
-              </p>
-            </div>
-
-            {data.order && (
-              <div className="rounded-md border border-border bg-muted/30 p-3">
-                <p>
-                  <span className="font-semibold">{t("orderNumber")}:</span> {data.order.id}
-                </p>
-                <p>
-                  <span className="font-semibold">{t("recipient")}:</span> {data.order.name}
-                </p>
-                <p>
-                  <span className="font-semibold">{t("phone")}:</span> {data.order.phone_number}
-                </p>
-              </div>
-            )}
-
-            {data.trackingUrl && (
-              <a
-                href={data.trackingUrl}
-                target="_blank"
-                rel="noreferrer"
-                className="inline-block rounded-md bg-primary px-4 py-2 text-sm text-primary-foreground"
-              >
-                {t("openCourier")}
-              </a>
-            )}
-          </div>
-        )}
+    <main className="aabru-page">
+      <AabruPageHero crumb="Track your order" eyebrow="Customer care" title={t("title")} intro={t("subtitle")} meta={<>{t("trackingNumber")}: <strong>{trackingNumber || "…"}</strong></>} />
+      <div className="aabru-container">
+        <div className="aabru-track">
+          <section className="aabru-track-card" aria-live="polite" aria-busy={loading}>
+            {loading && !data ? <p className="aabru-track-hint">{t("loading")}</p> : null}
+            {error ? <>
+              <h2>{t("notFound")}</h2>
+              <p>{error}</p>
+              <TrackOrderForm initialValue={trackingNumber} />
+            </> : null}
+            {!error && data ? <>
+              <span className="aabru-track-status" data-tone={tone}>{statusLabel}</span>
+              <dl className="aabru-track-details">
+                <div><dt>{t("courier")}</dt><dd>{data.courier?.name || t("notAvailable")}{data.courier?.type ? ` (${data.courier.type})` : ""}</dd></div>
+                <div><dt>{t("courierStatus")}</dt><dd>{data.courierStatus || t("notAvailable")}</dd></div>
+                {data.order ? <>
+                  <div><dt>{t("orderNumber")}</dt><dd>#{data.order.id}</dd></div>
+                  <div><dt>{t("recipient")}</dt><dd>{data.order.name}</dd></div>
+                  <div><dt>{t("phone")}</dt><dd>{data.order.phone_number}</dd></div>
+                </> : null}
+                <div><dt>{t("updatedAt")}</dt><dd>{data.lastSyncedAt ? new Date(data.lastSyncedAt).toLocaleString(locale) : t("notAvailable")}</dd></div>
+              </dl>
+              {data.trackingUrl ? <a href={data.trackingUrl} target="_blank" rel="noreferrer" className="aabru-btn aabru-btn-primary">{t("openCourier")} <ArrowUpRight size={16} aria-hidden="true" /></a> : null}
+            </> : null}
+            <TrackSignInHint />
+          </section>
+          <section className="aabru-track-card" aria-label="Delivery progress">
+            <h2>Delivery progress</h2>
+            <p>{statusLabel || t("loading")}</p>
+            <TrackJourney status={data?.status} />
+          </section>
+        </div>
+        <AabruHelpBand exclude="/track" title="Need help with a delivery?" />
       </div>
-    </div>
+    </main>
   );
 }

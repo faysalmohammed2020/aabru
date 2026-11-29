@@ -4,34 +4,24 @@ import * as yup from "yup";
 import { yupResolver } from "@hookform/resolvers/yup";
 import { signUpSchema } from "@/validators/authValidators";
 import { useForm } from "react-hook-form";
-import {
-  Card,
-  CardHeader,
-  CardTitle,
-  CardDescription,
-  CardContent,
-} from "../../../../components/ui/card";
-import {
-  Form,
-  FormControl,
-  FormField,
-  FormFieldset,
-  FormItem,
-  FormLabel,
-  FormMessage,
-} from "../../../../components/ui/form";
-import { Input } from "../../../../components/ui/input";
-import { Button } from "../../../../components/ui/button";
 import Link from "next/link";
-import { FormError } from "../../../../components/FormError";
 import { useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Eye, EyeOff, User, Mail, Lock } from "lucide-react";
+import { AlertCircle, ArrowRight, Eye, EyeOff, Loader2, Lock, Mail, User } from "lucide-react";
 import { toast } from "sonner";
 import { signIn } from "@/lib/auth-client";
 import { sanitizeReturnUrl } from "@/lib/dashboard-route";
 
 type SignUpValues = yup.InferType<typeof signUpSchema>;
+
+/** 0 = empty, 1 = too short, 2 = ok, 3 = strong (8+ chars with mixed types). */
+function passwordLevel(value: string) {
+  if (!value) return 0;
+  if (value.length < 8) return 1;
+  const kinds = [/[a-z]/, /[A-Z]/, /\d/, /[^A-Za-z0-9]/].filter(re => re.test(value)).length;
+  return kinds >= 3 || value.length >= 12 ? 3 : 2;
+}
+const LEVEL_TEXT = ["At least 8 characters.", "Too short — use at least 8 characters.", "Good. Add numbers or symbols to make it stronger.", "Strong password."];
 
 const SignupForm = () => {
   const [formError, setFormError] = useState("");
@@ -40,11 +30,14 @@ const SignupForm = () => {
   const search = useSearchParams() ?? new URLSearchParams();
   const returnUrl = sanitizeReturnUrl(search.get("returnUrl") || search.get("callbackUrl"));
   const signInHref = returnUrl ? `/signin?returnUrl=${encodeURIComponent(returnUrl)}` : "/signin";
+  const signUpHref = returnUrl ? `/sign-up?returnUrl=${encodeURIComponent(returnUrl)}` : "/sign-up";
 
   const form = useForm<SignUpValues>({
     resolver: yupResolver(signUpSchema),
     defaultValues: { name: "", email: "", password: "" },
   });
+  const { errors, isSubmitting } = form.formState;
+  const level = passwordLevel(form.watch("password") ?? "");
 
   const onSubmit = async (values: SignUpValues) => {
     setFormError("");
@@ -85,109 +78,91 @@ const SignupForm = () => {
   };
 
   return (
-    <Card className="boed-auth-form border border-border bg-card text-card-foreground shadow-md max-w-md mx-auto">
-      <div className="h-1 w-full bg-gradient-to-r from-primary via-ring to-destructive rounded-t-xl" />
+    <div className="aabru-auth-card">
+      <nav className="aabru-auth-switch" aria-label="Account">
+        <Link href={signInHref}>Sign in</Link>
+        <Link href={signUpHref} aria-current="page">Create account</Link>
+      </nav>
 
-      <CardHeader className="boed-auth-form-heading">
-        <span className="boed-auth-eyebrow mb-3">AABRU ACCOUNT</span>
-        <CardTitle>Make yourself at home</CardTitle>
-        <CardDescription>Create your Aabru account and make it personal.</CardDescription>
-      </CardHeader>
+      <header className="aabru-auth-head">
+        <h2>Make yourself <em>at home.</em></h2>
+        <p>Create your Aabru account in less than a minute.</p>
+      </header>
 
-      <CardContent className="boed-auth-form-body">
-        <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-            <FormFieldset className="space-y-4">
-              <FormField
-                control={form.control}
-                name="name"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel className="text-sm font-medium text-foreground">Name</FormLabel>
-                    <div className="relative">
-                      <FormControl>
-                        <Input placeholder="Enter your name" autoComplete="name" className="input-theme pr-10" {...field} />
-                      </FormControl>
-                      <User className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-                    </div>
-                    <FormMessage className="text-xs text-red-500" />
-                  </FormItem>
-                )}
-              />
+      <form className="aabru-auth-form" onSubmit={form.handleSubmit(onSubmit)} noValidate>
+        <div className="aabru-auth-field">
+          <label htmlFor="signup-name">Full name</label>
+          <div className="aabru-auth-input">
+            <User aria-hidden="true" />
+            <input
+              id="signup-name"
+              placeholder="Your name"
+              autoComplete="name"
+              aria-invalid={Boolean(errors.name)}
+              aria-describedby={errors.name ? "signup-name-error" : undefined}
+              {...form.register("name")}
+            />
+          </div>
+          {errors.name && <p id="signup-name-error" className="aabru-auth-error-text">{errors.name.message}</p>}
+        </div>
 
-              <FormField
-                control={form.control}
-                name="email"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel className="text-sm font-medium text-foreground">Email</FormLabel>
-                    <div className="relative">
-                      <FormControl>
-                        <Input type="email" placeholder="Enter email address" autoComplete="email" className="input-theme pr-10" {...field} />
-                      </FormControl>
-                      <Mail className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-                    </div>
-                    <FormMessage className="text-xs text-red-500" />
-                  </FormItem>
-                )}
-              />
+        <div className="aabru-auth-field">
+          <label htmlFor="signup-email">Email address</label>
+          <div className="aabru-auth-input">
+            <Mail aria-hidden="true" />
+            <input
+              id="signup-email"
+              type="email"
+              placeholder="you@example.com"
+              autoComplete="email"
+              aria-invalid={Boolean(errors.email)}
+              aria-describedby={errors.email ? "signup-email-error" : undefined}
+              {...form.register("email")}
+            />
+          </div>
+          {errors.email && <p id="signup-email-error" className="aabru-auth-error-text">{errors.email.message}</p>}
+        </div>
 
-              <FormField
-                control={form.control}
-                name="password"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel className="text-sm font-medium text-foreground">Password</FormLabel>
-                    <div className="relative">
-                      <FormControl>
-                        <Input
-                          type={showPassword ? "text" : "password"}
-                          placeholder="Enter password"
-                          autoComplete="new-password"
-                          className="input-theme pl-10 pr-10"
-                          {...field}
-                        />
-                      </FormControl>
-                      <Lock className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-                      <button
-                        type="button"
-                        className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
-                        onClick={() => setShowPassword(!showPassword)}
-                        aria-label={showPassword ? "Hide password" : "Show password"}
-                      >
-                        {showPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
-                      </button>
-                    </div>
-                    <FormMessage className="text-xs text-red-500" />
-                  </FormItem>
-                )}
-              />
-            </FormFieldset>
-
-            <FormError message={formError} />
-
-            <Button
-              type="submit"
-              className="mt-2 w-full rounded-lg btn-primary text-sm font-medium py-2.5 shadow-sm hover:shadow-md transition-all duration-200"
-              disabled={form.formState.isSubmitting}
+        <div className="aabru-auth-field">
+          <label htmlFor="signup-password">Password</label>
+          <div className="aabru-auth-input">
+            <Lock aria-hidden="true" />
+            <input
+              id="signup-password"
+              type={showPassword ? "text" : "password"}
+              placeholder="Create a password"
+              autoComplete="new-password"
+              aria-invalid={Boolean(errors.password)}
+              aria-describedby="signup-password-help"
+              {...form.register("password")}
+            />
+            <button
+              type="button"
+              className="aabru-auth-toggle"
+              onClick={() => setShowPassword(!showPassword)}
+              aria-label={showPassword ? "Hide password" : "Show password"}
+              aria-pressed={showPassword}
             >
-              {form.formState.isSubmitting ? "Signing up..." : "Sign Up"}
-            </Button>
-          </form>
-        </Form>
-
-        <div className="mt-6 flex items-center gap-3">
-          <div className="h-px flex-1 bg-border" />
-          <span className="text-xs text-muted-foreground">or</span>
-          <div className="h-px flex-1 bg-border" />
+              {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+            </button>
+          </div>
+          <div className="aabru-auth-strength" data-level={level} aria-hidden="true"><span /><span /><span /></div>
+          {errors.password
+            ? <p id="signup-password-help" className="aabru-auth-error-text">{errors.password.message}</p>
+            : <p id="signup-password-help" className="aabru-auth-hint">{LEVEL_TEXT[level]}</p>}
         </div>
 
-        <div className="mt-4 text-center text-sm">
-          <span className="text-muted-foreground">Already have an account? </span>
-          <Link href={signInHref} className="font-medium text-foreground hover:underline">Log in</Link>
-        </div>
-      </CardContent>
-    </Card>
+        {formError && <p className="aabru-auth-alert" role="alert"><AlertCircle size={16} aria-hidden="true" />{formError}</p>}
+
+        <button type="submit" className="aabru-auth-submit" disabled={isSubmitting}>
+          {isSubmitting
+            ? <><Loader2 size={17} className="aabru-auth-spin" aria-hidden="true" />Creating account...</>
+            : <>Create account <ArrowRight size={17} aria-hidden="true" /></>}
+        </button>
+      </form>
+
+      <p className="aabru-auth-foot">Already have an account? <Link href={signInHref}>Sign in</Link></p>
+    </div>
   );
 };
 
