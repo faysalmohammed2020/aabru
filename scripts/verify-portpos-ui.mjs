@@ -70,7 +70,11 @@ try {
       try {
         const raw = await command("Fetch.getResponseBody", { requestId: id });
         const data = JSON.parse(raw.base64Encoded ? Buffer.from(raw.body, "base64").toString() : raw.body);
-        data.gateways.push({ id: gatewayId, paymentGatewayData: { type: "PORTPOS", sandbox: true } });
+        data.gateways = [
+          { id: gatewayId, paymentGatewayData: { type: "PORTPOS", sandbox: true } },
+          ...["SSLCOMMERZ", "EPS", "AIBL_WALLET"].map((type, index) => ({ id: 900000 + index, paymentGatewayData: { type } })),
+          ...["Bkash", "Nagot"].map((channel, index) => ({ id: 900010 + index, paymentGatewayData: { type: "MANUAL", channel } })),
+        ];
         await command("Fetch.fulfillRequest", { requestId: id, responseCode: 200, responseHeaders: [{ name: "Content-Type", value: "application/json" }], body: Buffer.from(JSON.stringify(data)).toString("base64") });
       } catch { await command("Fetch.continueRequest", { requestId: id }).catch(() => {}); }
     }
@@ -145,7 +149,15 @@ try {
   await fill("eps-postcode", "1207");
   assert.equal(await evaluate(`document.querySelector('#eps-postcode').form.checkValidity()`), true);
   pass("Payment step blocks missing/short PortPos postcode and accepts completed billing fields");
+  await wait(`Array.from(document.querySelectorAll('img[src^="/payment-logos/"]')).length === 6 && Array.from(document.querySelectorAll('img[src^="/payment-logos/"]')).every(image => image.complete && image.naturalWidth > 0)`);
+  assert.equal(await evaluate(`[...document.querySelectorAll('input[name="payment_method"]')].length`), 7);
+  pass("All six default provider logos load with Cash on Delivery and branded wallet names");
   await screenshot("checkout-portpos-fields.png");
+  await command("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
+  await evaluate(`document.querySelector('input[name="payment_method"]').closest('fieldset').scrollIntoView({block:'start'})`);
+  assert.equal(await evaluate(`document.documentElement.scrollWidth <= window.innerWidth`), true);
+  await screenshot("checkout-payment-mobile.png");
+  pass("Mobile payment cards fit a 390px viewport without horizontal overflow");
   assert.equal(unexpectedInit, false, "UI verification must never initialize a provider invoice");
   assert.deepEqual(runtimeErrors, []);
   pass("Checkout shows PortPos billing email/postcode fields without any payment/provider request");

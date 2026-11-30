@@ -4,13 +4,24 @@ import Image from "next/image";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { LabeledInput } from "@/components/ui/labeled-input";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, Banknote, LockKeyhole, ShieldCheck, WalletCards } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 
 type PaymentGateway = {
   id: number;
   paymentGatewayData?: any;
 };
+
+function paymentBrand(type: string, channel?: string) {
+  const brand = (type === "MANUAL" ? channel || "" : type).toLowerCase().replace(/[^a-z0-9]/g, "");
+  if (brand.includes("bkash")) return { name: "bKash", logo: "bkash" };
+  if (/nagad|nogod|nagod|nagot/.test(brand)) return { name: "Nagad", logo: "nagad" };
+  if (brand === "sslcommerz") return { name: "SSLCOMMERZ", logo: "sslcommerz" };
+  if (brand === "eps") return { name: "EPS", logo: "eps" };
+  if (brand === "portpos") return { name: "PortPos", logo: "portpos" };
+  if (brand.startsWith("aibl")) return { name: "AIBL Islamic Wallet", logo: "aibl" };
+  return null;
+}
 
 type Props = {
   portposPendingOrderId?: number | null;
@@ -83,13 +94,13 @@ export default function PaymentMethodSelector({
           ? `MANUAL:${String(pg?.channel || "Manual")}:${p.id}`
           : `${type}:${p.id}`;
 
-      const title =
+      const title = paymentBrand(type, pg.channel)?.name ?? (
         type === "SSLCOMMERZ"
           ? "SSLCOMMERZ"
           : type === "MANUAL"
             ? String(pg?.channel || t("manualPayment"))
             : type === "AIBL_WALLET" ? "AIBL Islamic Wallet" : type === "PORTPOS" ? "PortPos"
-            : type;
+            : type);
 
       return {
         key,
@@ -133,23 +144,35 @@ export default function PaymentMethodSelector({
         </Button>
       </div>
 
-      <div className="rounded-xl border border-border p-4 space-y-3">
-        <p className="text-sm text-muted-foreground">
-          {t("totalPayable")}: <span className="font-semibold text-foreground">৳{total.toLocaleString(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
-        </p>
+      <div className="space-y-5">
+        <div className="flex items-center justify-between gap-4 rounded-2xl border border-primary/15 bg-primary/5 p-4 sm:p-5">
+          <div className="space-y-1">
+            <p className="text-sm text-muted-foreground">{t("totalPayable")}</p>
+            <p className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">৳{total.toLocaleString(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>
+          </div>
+          <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-primary/10 bg-card text-primary" aria-hidden="true"><ShieldCheck className="h-6 w-6" /></span>
+        </div>
 
-        {/* ✅ সব মেথড দেখাবে */}
-        <div className="grid gap-3">
-          {methods.map((m) => (
+        <fieldset className="min-w-0 scroll-mt-24">
+          <legend className="mb-3 text-sm font-semibold text-foreground">{locale === "bn" ? "পেমেন্ট পদ্ধতি বেছে নিন" : "Choose your payment method"}</legend>
+          <div className="grid gap-3 sm:grid-cols-2">
+          {methods.map((m) => {
+            const brand = paymentBrand(m.type, m.pg?.channel);
+            return (
             <label
               key={m.key}
               className={[
-                "flex items-center justify-between gap-3 rounded-lg border p-3 cursor-pointer",
-                selectedMethod === m.key ? "border-primary ring-2 ring-primary/20" : "border-border",
+                "relative flex min-w-0 cursor-pointer items-center gap-3 rounded-xl border p-3.5 transition-colors focus-within:ring-2 focus-within:ring-primary/40 focus-within:ring-offset-2 focus-within:ring-offset-background motion-reduce:transition-none",
+                resumingPayment ? "cursor-default opacity-70" : "hover:border-primary/50 hover:bg-primary/[0.025]",
+                selectedMethod === m.key ? "border-primary bg-primary/5 shadow-sm ring-1 ring-primary/15" : "border-border bg-card",
               ].join(" ")}
             >
-              <div className="min-w-0">
-                <div className="font-medium text-foreground">{m.title}</div>
+              <span className={`flex h-14 w-[76px] shrink-0 items-center justify-center rounded-lg border border-black/5 p-2 ${brand?.logo === "portpos" ? "bg-[#17212b]" : "bg-white"}`} aria-hidden="true">
+                {brand ? <Image src={`/payment-logos/${brand.logo}.webp`} alt="" width={72} height={44} unoptimized className="h-full w-full object-contain" />
+                  : m.type === "COD" ? <Banknote className="h-7 w-7 text-emerald-700" /> : <WalletCards className="h-7 w-7 text-slate-600" />}
+              </span>
+              <div className="min-w-0 flex-1 space-y-1">
+                <div className="text-sm font-semibold leading-5 text-foreground">{m.title}</div>
 
                 {/* SSL info */}
                 {m.type === "SSLCOMMERZ" && (
@@ -179,14 +202,15 @@ export default function PaymentMethodSelector({
                 name="payment_method"
                 required
                 value={m.key}
-                className="h-4 w-4"
+                className="h-4 w-4 shrink-0 accent-primary"
                 checked={selectedMethod === m.key}
                 disabled={epsPendingOrderId !== null || aiblPendingOrderId !== null || portposPendingOrderId !== null}
                 onChange={() => onMethodChange(m.key)}
               />
             </label>
-          ))}
-        </div>
+          ); })}
+          </div>
+        </fieldset>
       </div>
 
       {/* ✅ Manual payment হলে extra fields দেখাবে */}
@@ -242,12 +266,14 @@ export default function PaymentMethodSelector({
 
       {/* SSL / COD হলে extra কিছু লাগবে না */}
       {(isEPS || isPortpos) && (
-        <div className="rounded-xl border border-border p-4 space-y-4">
-          <p className="text-sm text-muted-foreground">{isPortpos ? "You will be redirected to PortPos to complete payment." : t("epsRedirect")}</p>
+        <div className="rounded-2xl border border-border bg-muted/20 p-4 sm:p-5 space-y-4">
+          <p className="flex items-start gap-2 text-sm text-muted-foreground"><LockKeyhole className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />{isPortpos ? "You will be redirected to PortPos to complete payment." : t("epsRedirect")}</p>
+          <div className="grid gap-4 sm:grid-cols-2">
           <LabeledInput id="eps-email" label={isPortpos ? "Billing email" : t("epsEmail")} type="email" required maxLength={isPortpos ? 50 : undefined} value={epsEmail}
             onChange={(event: React.ChangeEvent<HTMLInputElement>) => onEpsEmailChange(event.target.value)} />
           <LabeledInput id="eps-postcode" label={isPortpos ? "Billing postcode" : t("epsPostcode")} required minLength={isPortpos ? 3 : 1} pattern={isPortpos ? "\\S.{1,6}\\S" : ".*\\S.*"} maxLength={isPortpos ? 8 : 20} value={epsPostcode}
             onChange={(event: React.ChangeEvent<HTMLInputElement>) => onEpsPostcodeChange(event.target.value)} />
+          </div>
         </div>
       )}
       {(isSSL || isCOD) && (
