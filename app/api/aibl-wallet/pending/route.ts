@@ -1,8 +1,34 @@
 import { NextRequest, NextResponse } from "next/server";
-import { aiblPendingCookie, authorizeAiblOrder, clearAiblPending } from "@/lib/aibl-wallet-http";
+import { aiblPendingCookie, authorizeAiblOrder, clearAiblPending, requireAiblSameOrigin, readAiblBody, aiblErrorResponse } from "@/lib/aibl-wallet-http";
 import { prisma } from "@/lib/prisma";
 import { attachPaymentResult } from "@/lib/payment-result";
+import { cancelAiblCheckout } from "@/lib/aibl-checkout-cancellation";
+import { transitionOrderStatusWithInventory } from "@/lib/order-inventory-lifecycle";
+import { syncCommissionEntriesForOrderStatus } from "@/lib/business-network/commission";
+import { revalidateStorefrontCatalog } from "@/lib/storefront-catalog-cache";
+import { rateLimitRequest } from "@/lib/request-security";
+import { AiblWalletError } from "@/lib/aibl-wallet";
 export const runtime = "nodejs";
+export async function DELETE(request: NextRequest) {
+  try {
+    requireAiblSameOrigin(request);
+    const limit = await rateLimitRequest(request, { scope: "aibl-wallet-cancel-checkout", limit: 10, windowMs: 60000 });
+    if (!limit.allowed) throw new AiblWalletError("Too many cancellation requests. Please try again shortly.", 429);
+    const body = await readAiblBody(request);
+    const order = await authorizeAiblOrder(request, body);
+    const status = await prisma.$transaction(async (tx) => cancelAiblCheckout(tx, order.id, async () => {
+      await transitionOrderStatusWithInventory({ tx, orderId: order.id, nextStatus: "CANCELLED",
+        reason: `Order #${order.id} customer cancelled AIBL checkout`,
+        allowedTransitions: { PENDING: ["CANCELLED"], CONFIRMED: ["CANCELLED"] } });
+      await syncCommissionEntriesForOrderStatus({ tx, orderId: order.id, orderStatus: "CANCELLED", request });
+    }));
+    if (status === "paid") throw new AiblWalletError("This order is already paid. Verify payment to view the result.", 409);
+    revalidateStorefrontCatalog();
+    return clearAiblPending(NextResponse.json({ status, message: status === "detached"
+      ? `Checkout closed. You can choose another gateway. The existing AIBL attempt for order #${order.id} remains pending verification; do not pay its old payment link.`
+      : "Payment checkout cancelled. You can choose another gateway." }, { headers: { "Cache-Control": "private, no-store" } }));
+  } catch (error) { return aiblErrorResponse(error); }
+}
 export async function GET(request: NextRequest) {
   try {
     const pending = aiblPendingCookie(request);

@@ -477,14 +477,14 @@ export async function POST(
     if (isAiblWallet) {
       if (!await findAiblWalletGateway(aiblWalletGatewayId(paymentMethod))) return NextResponse.json({ error: "Selected AIBL Wallet gateway is unavailable" }, { status: 400 });
       aiblWalletConfig(); aiblWalletPublicOrigin();
-      if (!isPaymentInitSigningConfigured()) return NextResponse.json({ error: "AIBL payment signing is not configured" }, { status: 503 });
+      if (!isPaymentInitSigningConfigured()) return NextResponse.json({ error: "AIBL payment signing is not configured", code: "PAYMENT_CONFIGURATION_ERROR" }, { status: 503 });
     }
     if (isEPS) {
       const gateway = await findEpsGateway(epsGatewayId(paymentMethod));
       if (!gateway) return NextResponse.json({ error: "Selected EPS gateway is unavailable" }, { status: 400 });
       epsConfig();
       epsPublicOrigin();
-      if (!isPaymentInitSigningConfigured()) return NextResponse.json({ error: "EPS payment signing is not configured" }, { status: 503 });
+      if (!isPaymentInitSigningConfigured()) return NextResponse.json({ error: "EPS payment signing is not configured", code: "PAYMENT_CONFIGURATION_ERROR" }, { status: 503 });
     }
     if (isSSLCOMMERZ) {
       const gatewayId = gatewayIdFromMethod(paymentMethod);
@@ -496,7 +496,7 @@ export async function POST(
         );
       if (!userId && !isPaymentInitSigningConfigured())
         return NextResponse.json(
-          { error: "Guest payment signing is not configured" },
+          { error: "Guest payment signing is not configured", code: "PAYMENT_CONFIGURATION_ERROR" },
           { status: 503 },
         );
     }
@@ -983,7 +983,15 @@ export async function POST(
       replayed: transactionResult.replayed,
     });
   } catch (error: any) {
-    if (error instanceof EpsError || error instanceof AiblWalletError) return NextResponse.json({ error: error.message }, { status: error.status });
+    if (error instanceof EpsError || error instanceof AiblWalletError) {
+      console.error("Order payment validation failed:", error.message);
+      return NextResponse.json({
+        error: error.status === 503
+          ? "This payment method is temporarily unavailable. Please choose another payment method or contact support."
+          : error.message,
+        code: error.status === 503 ? "PAYMENT_CONFIGURATION_ERROR" : "PAYMENT_GATEWAY_ERROR",
+      }, { status: error.status });
+    }
     console.error("Error creating order:", error);
     if (error instanceof OrderIdempotencyError)
       return NextResponse.json(

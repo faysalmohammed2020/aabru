@@ -2,7 +2,7 @@ import "server-only";
 import { createHash, createHmac, randomBytes, randomUUID, timingSafeEqual } from "node:crypto";
 import { Prisma, OrderStatus } from "@/generated/prisma";
 import { prisma } from "@/lib/prisma";
-import { resolveSeoSiteUrl } from "@/lib/seo-url";
+import { resolvePaymentPublicOrigin } from "@/lib/payment-public-origin";
 import { commitOrderInventoryReservations } from "@/lib/inventory";
 import { transitionOrderStatusWithInventory } from "@/lib/order-inventory-lifecycle";
 import { syncCommissionEntriesForOrderStatus } from "@/lib/business-network/commission";
@@ -38,9 +38,7 @@ export function aiblWalletConfig() {
     accountFingerprint: createHash("sha256").update(JSON.stringify(["uat", apiBaseUrl, apiUser, merchantId])).digest("hex") };
 }
 export function aiblWalletPublicOrigin() {
-  const configured = process.env.NEXT_PUBLIC_APP_URL || process.env.NEXT_PUBLIC_BASE_URL ||
-    process.env.NEXT_PUBLIC_SITE_URL || process.env.APP_URL || process.env.NEXTAUTH_URL;
-  try { return resolveSeoSiteUrl({ NODE_ENV: "production", NEXT_PUBLIC_BASE_URL: configured }); }
+  try { return resolvePaymentPublicOrigin(process.env); }
   catch { throw new AiblWalletError("Configure a public HTTPS application origin for AIBL callbacks", 503); }
 }
 export function aiblBillNo() { return `AI${Date.now()}${randomBytes(8).toString("hex")}`; }

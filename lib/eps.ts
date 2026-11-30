@@ -7,7 +7,7 @@ import { transitionOrderStatusWithInventory } from "@/lib/order-inventory-lifecy
 import { createOrderAdminNotifications } from "@/lib/order-admin-notifications";
 import { syncCommissionEntriesForOrderStatus } from "@/lib/business-network/commission";
 import { epsObject } from "@/lib/eps-settings";
-import { resolveSeoSiteUrl } from "@/lib/seo-url";
+import { resolvePaymentPublicOrigin } from "@/lib/payment-public-origin";
 import { paymentFetch, recordPaymentEvent, type PaymentLogContext } from "@/lib/payment-control/telemetry";
 
 export class EpsError extends Error {
@@ -49,12 +49,10 @@ export function createEpsTransactionId() {
 }
 
 export function epsPublicOrigin() {
-  const configured = process.env.NEXT_PUBLIC_APP_URL || process.env.NEXT_PUBLIC_BASE_URL ||
-    process.env.NEXT_PUBLIC_SITE_URL || process.env.APP_URL || process.env.NEXTAUTH_URL;
   try {
     // Apply the existing public-origin validator even for local Sandbox testing.
     // This rejects HTTP, loopback/private hosts, and URLs with paths or credentials.
-    return resolveSeoSiteUrl({ NODE_ENV: "production", NEXT_PUBLIC_BASE_URL: configured });
+    return resolvePaymentPublicOrigin(process.env);
   } catch { throw new EpsError("Configure a public HTTPS application URL for EPS callbacks", 503); }
 }
 

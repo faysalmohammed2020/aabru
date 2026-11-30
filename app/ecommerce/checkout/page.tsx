@@ -131,6 +131,7 @@ export default function CheckoutPage() {
   const [epsVerificationBusy, setEpsVerificationBusy] = useState(false);
   const [pendingAiblPayment, setPendingAiblPayment] = useState<{ orderId: number; paymentInitToken?: string | null } | null>(null);
   const [aiblBusy, setAiblBusy] = useState(false);
+  const [aiblCancellationMessage, setAiblCancellationMessage] = useState<string | null>(null);
   const [aiblGuestCheckout, setAiblGuestCheckout] = useState(false);
   const placingOrder = useRef(false);
   const [isPlacingOrder, setIsPlacingOrder] = useState(false);
@@ -145,13 +146,22 @@ export default function CheckoutPage() {
     }).catch(() => undefined);
     return () => controller.abort();
   }, [router]);
-  async function handleAiblPayment(action: "init" | "status") {
+  async function handleAiblPayment(action: "init" | "status" | "cancel") {
     if (!pendingAiblPayment || aiblBusy) return;
     setAiblBusy(true);
     try {
-      const response = await fetch(`/api/aibl-wallet/${action}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(pendingAiblPayment) });
+      const response = await fetch(`/api/aibl-wallet/${action === "cancel" ? "pending" : action}`, { method: action === "cancel" ? "DELETE" : "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(pendingAiblPayment) });
       const value = await response.json();
       if (!response.ok) { toast.error(value.error || "AIBL payment is awaiting review"); return; }
+      if (action === "cancel") {
+        setPendingAiblPayment(null);
+        setPaymentMethod("");
+        setPlacedOrder(null);
+        setStep("payment");
+        setAiblCancellationMessage(value.message);
+        toast.success("Checkout closed. Choose another payment method.");
+        return;
+      }
       if (action === "init" && value.redirectUrl) { window.location.href = value.redirectUrl; return; }
       if (value.status === "success") { router.replace("/ecommerce/payment-result"); router.refresh(); return; }
       toast.message(value.message || "AIBL payment is pending; inventory remains reserved");
@@ -997,7 +1007,9 @@ export default function CheckoutPage() {
         }
         // Validation and stock errors are actionable; unexpected server errors
         // keep a friendly fallback without exposing database/config details.
-        const message = res.status < 500 && typeof data?.error === "string" && data.error.trim()
+        const message = data?.code === "PAYMENT_CONFIGURATION_ERROR"
+          ? "This payment method is temporarily unavailable. Please choose another payment method or contact support."
+          : res.status < 500 && typeof data?.error === "string" && data.error.trim()
           ? data.error.slice(0, 500)
           : t("errors.placeOrderFailedRetry");
         toast.error(message);
@@ -1190,10 +1202,13 @@ export default function CheckoutPage() {
       <div className="container mx-auto px-4">
         {/* Header */}
         {pendingAiblPayment && <section className="mx-auto mb-4 max-w-6xl space-y-2 rounded border bg-card p-4" aria-label="Pending AIBL order">
-          <p>Pending AIBL payment for order #{pendingAiblPayment.orderId}. Resume or verify this order before starting another checkout.</p>
+          <p>Pending AIBL payment for order #{pendingAiblPayment.orderId}. Resume, verify, or cancel this checkout to choose another payment method.</p>
           <div className="flex flex-wrap gap-2"><Button disabled={aiblBusy} onClick={() => void handleAiblPayment("init")}>Resume payment</Button>
-            <Button variant="outline" disabled={aiblBusy} onClick={() => void handleAiblPayment("status")}>Verify payment</Button></div>
+            <Button variant="outline" disabled={aiblBusy} onClick={() => void handleAiblPayment("status")}>Verify payment</Button>
+            <Button variant="outline" disabled={aiblBusy} onClick={() => void handleAiblPayment("cancel")}>Cancel payment</Button></div>
+          <p className="text-sm text-muted-foreground">Cancelling closes this checkout. A bank payment already started remains pending verification.</p>
         </section>}
+        {aiblCancellationMessage && <p role="status" className="mx-auto mb-4 max-w-6xl rounded border bg-card p-4 text-sm">{aiblCancellationMessage}</p>}
         <div className="text-center mb-6 sm:mb-8">
           <div className="flex items-center justify-center gap-2 sm:gap-3 mb-3 sm:mb-4">
             <div className="w-8 h-8 sm:w-10 sm:h-10 bg-primary rounded-full flex items-center justify-center">
