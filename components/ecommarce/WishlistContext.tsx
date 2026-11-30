@@ -54,7 +54,7 @@ export function WishlistProvider({ children }: { children: ReactNode }) {
       
       // Wishlist actions are persisted by the calling control; this context owns local state.
       try {
-        const productResponse = await fetch(`/api/products/${numericId}`);
+        const productResponse = await fetch(`/api/products/${numericId}?view=storefront`);
         if (productResponse.ok) {
           const product = await productResponse.json();
           trackAddToWishlist(ecommerceFromRows([product], product.currency || currency));

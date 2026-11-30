@@ -4,6 +4,8 @@ import { gateProductType } from '@/lib/store-feature-gates-server';
 import { getServerSession } from 'next-auth/next';
 import { authOptions } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
+import { storefrontProductSelect } from '@/lib/storefront-product';
+import { writeStandardCartItem } from '@/lib/cart-write';
 import { applyFlashSalePricingToProduct } from '@/lib/flash-sale';
 import { computeVariantAvailableStock } from '@/lib/warehouse-stock';
 import { evaluateCartReminderNotifications } from '@/lib/cart-reminder-notifications';
@@ -19,24 +21,8 @@ import {
 import {
   normalizeCartQuantityWriteMode,
   resolveCartQuantity,
+  isDatabaseInteger,
 } from '@/lib/cart-quantity';
-
-async function findStandardCartItem(
-  userId: string,
-  productId: number,
-  variantId: number | null,
-) {
-  const rows = await prisma.$queryRawUnsafe<Array<{ id: number }>>(
-    'SELECT "id" FROM "CartItem" WHERE "userId" = $1 AND "productId" = $2 AND "variantId" IS NOT DISTINCT FROM $3 AND "lineKey" = \'standard\' LIMIT 1',
-    userId,
-    productId,
-    variantId,
-  );
-  const id = rows[0]?.id;
-  return id
-    ? prisma.cartItem.findUnique({ where: { id } })
-    : null;
-}
 
 async function findConfiguredBundleCartItem(
   userId: string,
@@ -77,27 +63,9 @@ export async function GET() {
       },
       include: {
         product: {
-          include: {
-            variants: {
-              orderBy: { id: 'asc' },
-            },
-            VatClass: true,
-            bundleItems: {
-              include: {
-                product: {
-                  select: {
-                    id: true,
-                    name: true,
-                    image: true,
-                    basePrice: true,
-                  }
-                }
-              },
-              orderBy: { sortOrder: 'asc' }
-            },
-          },
+          select: { ...storefrontProductSelect, VatClass: true },
         },
-        variant: true,
+        variant: { select: storefrontProductSelect.variants.select },
       },
       orderBy: { id: 'asc' },
     });
@@ -147,7 +115,8 @@ export async function POST(request: NextRequest) {
     const quantity = Number(body.quantity ?? 1);
     const quantityMode = normalizeCartQuantityWriteMode(body.quantityMode);
 
-    if (!productId || Number.isNaN(productId) || quantity <= 0) {
+    if (!isDatabaseInteger(productId) || !isDatabaseInteger(quantity) ||
+        (variantId !== null && !isDatabaseInteger(variantId))) {
       return NextResponse.json(
         { error: 'Invalid productId or quantity' },
         { status: 400 }
@@ -308,45 +277,10 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const existing = await findStandardCartItem(
-      userId,
-      productId,
-      targetVariant.id,
-    );
-
-    let cartItem;
-
-    if (existing) {
-      const nextQuantity = resolveCartQuantity(
-        existing.quantity,
-        quantity,
-        quantityMode,
-      );
-      if (product.type === 'PHYSICAL' && Number(availableStock) < nextQuantity) {
-        return NextResponse.json(
-          { error: 'Requested quantity exceeds available stock' },
-          { status: 400 }
-        );
-      }
-
-      cartItem = await prisma.cartItem.update({
-        where: { id: existing.id },
-          data: {
-            quantity:
-              quantityMode === 'set' ? quantity : { increment: quantity },
-            lastReminderAt: null,
-          },
-        });
-    } else {
-      cartItem = await prisma.cartItem.create({
-        data: {
-          userId,
-          productId,
-          variantId: targetVariant.id,
-          quantity,
-        },
-      });
-    }
+    const cartItem = await writeStandardCartItem(prisma, {
+      userId, productId, variantId: targetVariant.id, quantity, mode: quantityMode,
+      maxQuantity: product.type === 'PHYSICAL' ? Number(availableStock) : 2_147_483_647,
+    });
 
     return NextResponse.json(cartItem, { status: 201 });
   } catch (error) {

@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth/next';
 import { authOptions } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
+import { isDatabaseInteger } from '@/lib/cart-quantity';
 import { computeVariantAvailableStock } from '@/lib/warehouse-stock';
 import { gateProductType } from '@/lib/store-feature-gates-server';
 import {
@@ -28,7 +29,7 @@ export async function PATCH(
 
     const { id } = await params;
     const cartItemId = Number(id);
-    if (Number.isNaN(cartItemId)) {
+    if (!isDatabaseInteger(cartItemId)) {
       return NextResponse.json(
         { error: 'Invalid cart item id' },
         { status: 400 }
@@ -37,6 +38,9 @@ export async function PATCH(
 
     const body = await request.json();
     const quantity = Number(body.quantity);
+    if (!Number.isSafeInteger(quantity) || Math.abs(quantity) > 2_147_483_647) {
+      return NextResponse.json({ error: 'Quantity must be a whole number' }, { status: 400 });
+    }
 
     const cartItem = await prisma.cartItem.findUnique({
       where: { id: cartItemId },
@@ -137,7 +141,7 @@ export async function DELETE(
 
     const { id } = await params;
     const cartItemId = Number(id);
-    if (Number.isNaN(cartItemId)) {
+    if (!isDatabaseInteger(cartItemId)) {
       return NextResponse.json(
         { error: 'Invalid cart item id' },
         { status: 400 }

@@ -179,6 +179,12 @@ export async function GET(req: Request) {
   try {
     const { searchParams } = new URL(req.url);
     const storefront = isStorefrontRequest(req);
+    if (!storefront) {
+      const session = await getServerSession(authOptions);
+      const access = await getAccessContext(session?.user as { id?: string; role?: string } | undefined);
+      if (!access.userId) return privateJson({ error: "Unauthorized" }, { status: 401 });
+      if (!access.has("products.manage")) return privateJson({ error: "Forbidden" }, { status: 403 });
+    }
     if (!storefront && searchParams.get("paginated") === "true") {
       const session = await getServerSession(authOptions);
       const access = await getAccessContext(session?.user as { id?: string; role?: string } | undefined);
@@ -288,8 +294,8 @@ export async function GET(req: Request) {
       });
 
       return publicJson(summaries, {
-        maxAge: 0,
-        staleWhileRevalidate: 0,
+        maxAge: 60,
+        staleWhileRevalidate: 300,
       });
     }
 

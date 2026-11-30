@@ -12,6 +12,7 @@ import {
   reserveVariantInventory,
 } from "@/lib/inventory";
 import { prisma } from "@/lib/prisma";
+import { isDatabaseInteger } from "@/lib/cart-quantity";
 import { getAccessContext } from "@/lib/rbac";
 import { calculateShippingQuote } from "@/lib/shipping";
 import { calculateTaxForItems } from "@/lib/tax";
@@ -405,7 +406,8 @@ export async function POST(
         { status: 400 },
       );
     for (const item of items)
-      if (!item.productId || !item.quantity || item.quantity <= 0)
+      if (!item || !isDatabaseInteger(Number(item.productId)) || !isDatabaseInteger(Number(item.quantity)) ||
+          (item.variantId != null && !isDatabaseInteger(Number(item.variantId))))
         return NextResponse.json(
           { error: "Invalid order item(s)" },
           { status: 400 },

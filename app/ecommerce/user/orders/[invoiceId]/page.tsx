@@ -528,7 +528,7 @@ export default function OrderDetailsPage() {
           await Promise.all(
             uniqueProductIds.map(async (pid) => {
               try {
-                const pRes = await fetch(`/api/products/${pid}`, {
+                const pRes = await fetch(`/api/products/${pid}?view=storefront`, {
                   method: "GET",
                   headers: { "Content-Type": "application/json" },
                   cache: "no-store",

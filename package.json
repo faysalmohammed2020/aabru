@@ -3,6 +3,8 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
+    "test": "node --import tsx --test tests/*.test.mjs",
+    "audit:site": "node --import tsx scripts/audit-site.mjs",
     "dev": "cross-env NODE_OPTIONS=--max-old-space-size=6144 next dev --turbopack",
     "build": "cross-env NODE_OPTIONS=--max-old-space-size=6144 next build --turbopack",
     "build:prod": "cross-env NODE_OPTIONS=--max-old-space-size=6144 NODE_ENV=production next build --turbopack",
@@ -115,7 +117,10 @@
     "test:boed": "npm run test:centro",
     "seed:centro-stock": "tsx scripts/publish-centro-stock.ts",
     "test:centro": "node --import tsx --test tests/centro-catalog.test.mjs tests/centro-seed.test.mjs tests/boed-categories.test.mjs",
-    "seed:admin": "tsx scripts/seed-admin.ts"
+    "seed:admin": "tsx scripts/seed-admin.ts",
+    "audit:browser": "node scripts/audit-browser.mjs",
+    "verify:cart-concurrency": "node --import tsx scripts/verify-cart-concurrency.ts",
+    "verify:customer-security": "node scripts/verify-customer-security.mjs"
   },
   "dependencies": {
     "@better-fetch/fetch": "^1.1.12",
@@ -229,7 +234,7 @@
     "copyfiles": "^1.0.0",
     "cross-env": "^10.1.0",
     "eslint": "^10.14.0",
-    "eslint-config-next": "^0.2.4",
+    "eslint-config-next": "^16.4.6",
     "postcss": "^8",
     "prisma": "7.10.1",
     "react-email": "^6.11.6",

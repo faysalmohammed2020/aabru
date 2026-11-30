@@ -202,6 +202,12 @@ export async function GET(
 ) {
   try {
     const storefront = isStorefrontRequest(req);
+    if (!storefront) {
+      const session = await getServerSession(authOptions);
+      const access = await getAccessContext(session?.user as { id?: string; role?: string } | undefined);
+      if (!access.userId) return privateJson({ error: "Unauthorized" }, { status: 401 });
+      if (!access.has("products.manage")) return privateJson({ error: "Forbidden" }, { status: 403 });
+    }
     const { id: idParam } = await ctx.params;
     const id = Number(idParam);
 

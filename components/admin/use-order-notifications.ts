@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useSession } from "next-auth/react";
 import { usePathname } from "next/navigation";
+import { cachedFetchJson, clearCachedFetch } from "@/lib/client-cache-fetch";
 
 export const ADMIN_NOTIFICATIONS_CHANGED = "admin-notifications-changed";
 export type OrderNotification = {
@@ -37,6 +38,7 @@ export function useOrderNotifications(acknowledgeOnVisit = false) {
       body: JSON.stringify({ action: "seen_orders", ids }),
     });
     if (!response.ok) throw new Error("Failed to acknowledge new orders.");
+    clearCachedFetch("admin-order-notifications:");
     window.dispatchEvent(new Event(ADMIN_NOTIFICATIONS_CHANGED));
   }, []);
   useEffect(() => {
@@ -44,14 +46,14 @@ export function useOrderNotifications(acknowledgeOnVisit = false) {
     let active = true;
     let loading = false;
     let acknowledgeVisit = acknowledgeOnVisit && pathname === "/admin/operations/orders";
-    const controller = new AbortController();
     const load = async () => {
       if (loading) return;
       loading = true;
       try {
-        const response = await fetch("/api/admin/order-notifications?limit=50", { cache: "no-store", signal: controller.signal });
-        if (!response.ok) throw new Error("Failed to load order notifications.");
-        const payload: OrderNotifications = await response.json();
+        const shared = await cachedFetchJson<OrderNotifications>("/api/admin/order-notifications?limit=50", {
+          key: `admin-order-notifications:${userId}`, ttlMs: 1000, init: { cache: "no-store" },
+        });
+        const payload = { ...shared };
         if (!active) return;
         if (acknowledgeVisit) {
           await acknowledge(payload.newOrderIds);
@@ -65,14 +67,16 @@ export function useOrderNotifications(acknowledgeOnVisit = false) {
       } finally { loading = false; }
     };
     void load();
-    const refresh = () => { void load(); };
+    const refresh = () => { if (document.visibilityState !== "hidden") void load(); };
     const interval = window.setInterval(refresh, 15000);
     window.addEventListener(ADMIN_NOTIFICATIONS_CHANGED, refresh);
     window.addEventListener("focus", refresh);
+    document.addEventListener("visibilitychange", refresh);
     return () => {
-      active = false; controller.abort(); window.clearInterval(interval);
+      active = false; window.clearInterval(interval);
       window.removeEventListener(ADMIN_NOTIFICATIONS_CHANGED, refresh);
       window.removeEventListener("focus", refresh);
+      document.removeEventListener("visibilitychange", refresh);
     };
   }, [enabled, userId, pathname, acknowledgeOnVisit, acknowledge]);
   const acknowledgeOrders = useCallback(() => {

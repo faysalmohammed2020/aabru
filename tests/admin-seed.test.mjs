@@ -8,6 +8,7 @@ import bcrypt from "bcryptjs";
 const source = readFileSync(new URL("../prisma/admin-seed.ts", import.meta.url), "utf8");
 const compiled = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS } }).outputText;
 const emails = ["admin@example.com", "admin@gmail.com"];
+const testPassword = "audit-only-strong-admin-password";
 
 function fixture({ existingEmails = [], env = {}, failure, corruptReadback = false } = {}) {
   const writes = [];
@@ -43,7 +44,7 @@ function fixture({ existingEmails = [], env = {}, failure, corruptReadback = fal
   const sandbox = {
     exports: {},
     URL,
-    process: { cwd: () => ".", env: { DATABASE_URL: "postgresql://seed:private@database.invalid/store", ...env } },
+    process: { cwd: () => ".", env: { DATABASE_URL: "postgresql://seed:private@database.invalid/store", SEED_ADMIN_PASSWORD: testPassword, ...env } },
     console: { log() {} },
     require(name) {
       if (name === "../lib/prisma-adapter.mjs") return { createPrismaAdapter: connectionString => ({ connectionString }) };
@@ -70,7 +71,7 @@ test("default Prisma seed creates and reads back both login-compatible global ad
     assert.equal(user.role, "admin");
     assert.equal(user.banned, false);
     assert.ok(user.emailVerified);
-    assert.ok(await bcrypt.compare("admin123", user.passwordHash));
+    assert.ok(await bcrypt.compare(testPassword, user.passwordHash));
     assert.ok(f.assignments.has(user.id));
   }
   assert.equal(f.options().adapter.connectionString, "postgresql://seed:private@database.invalid/store");
@@ -84,7 +85,7 @@ test("existing banned accounts receive the requested password and missing global
     const user = f.users.get(email);
     assert.equal(user.banned, false);
     assert.equal(user.role, "admin");
-    assert.ok(await bcrypt.compare("admin123", user.passwordHash));
+    assert.ok(await bcrypt.compare("previous-environment-password", user.passwordHash));
   }
   assert.equal(f.assignments.size, 2);
 });
@@ -101,13 +102,22 @@ test("optional if-missing mode skips only the existing account and still creates
   const f = fixture({ existingEmails: [emails[0]] });
   await f.seedAdmin({ ifMissing: true });
   assert.equal(f.users.get(emails[0]).passwordHash, "old-password");
-  assert.ok(await bcrypt.compare("admin123", f.users.get(emails[1]).passwordHash));
+  assert.ok(await bcrypt.compare(testPassword, f.users.get(emails[1]).passwordHash));
 });
 
 test("Vercel refuses an absent deployment DATABASE_URL", async () => {
   const f = fixture({ env: { VERCEL: "1", DATABASE_URL: "" } });
   await assert.rejects(f.seedAdmin(), /Set DATABASE_URL/);
   assert.equal(f.options(), undefined);
+});
+
+test("missing and weak seed passwords fail before constructing a database client", async () => {
+  for (const password of [undefined, "", "admin123"]) {
+    const f = fixture({ env: { SEED_ADMIN_PASSWORD: password } });
+    await assert.rejects(f.seedAdmin(), /SEED_ADMIN_PASSWORD/);
+    assert.equal(f.options(), undefined);
+    assert.equal(f.writes.length, 0);
+  }
 });
 
 test("a failed credential readback fails the seed and disconnects", async () => {

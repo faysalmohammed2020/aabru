@@ -137,6 +137,14 @@ const nextConfig: NextConfig = {
             : []),
         ],
       },
+      ...["cart", "orders", "customer-notifications", "admin", "scm", "auth", "aibl-wallet", "eps", "sslcommerz", "payment", "wishlist"].map(scope => ({
+        source: `/api/${scope}/:path*`,
+        headers: [
+          { key: "Cache-Control", value: "private, no-store, max-age=0" },
+          { key: "CDN-Cache-Control", value: "no-store" },
+          { key: "Vercel-CDN-Cache-Control", value: "no-store" },
+        ],
+      })),
       {
         // Storefront catalog images and brand assets: cache for 30 days, refresh in the background.
         source: "/aabru/:path*",

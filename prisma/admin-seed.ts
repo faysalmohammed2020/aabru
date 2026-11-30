@@ -4,7 +4,6 @@ import { compare, hash } from "bcryptjs";
 import { PrismaClient } from "../generated/prisma";
 
 export const ADMIN_SEED_EMAILS = ["admin@example.com", "admin@gmail.com"] as const;
-const ADMIN_SEED_PASSWORD = "admin123";
 
 export async function seedAdmin({ ifMissing = false } = {}) {
   // A deployment must use its configured database, never a checked-in env fallback.
@@ -18,11 +17,14 @@ export async function seedAdmin({ ifMissing = false } = {}) {
   if (!["postgres:", "postgresql:"].includes(target.protocol)) {
     throw new Error("Admin seed requires a PostgreSQL DATABASE_URL.");
   }
+  const adminSeedPassword = process.env.SEED_ADMIN_PASSWORD;
+  if (!adminSeedPassword || adminSeedPassword.trim().length < 16) {
+    throw new Error("Set SEED_ADMIN_PASSWORD to a unique password of at least 16 characters before seeding admins.");
+  }
   console.log("Admin seed database:", target.hostname, target.pathname, "schema:", target.searchParams.get("schema") || "public");
   const db = new PrismaClient({ adapter: createPrismaAdapter(databaseUrl) });
   try {
-    // These two requested accounts always use admin123 on an explicit/default seed.
-    const passwordHash = await hash(ADMIN_SEED_PASSWORD, 12);
+    const passwordHash = await hash(adminSeedPassword, 12);
     const seededEmails = await db.$transaction(async (tx) => {
       const seeded: string[] = [];
       for (const email of ADMIN_SEED_EMAILS) {
@@ -74,7 +76,7 @@ export async function seedAdmin({ ifMissing = false } = {}) {
         },
       });
       if (!admin || admin.role !== "admin" || admin.banned || !admin.emailVerified ||
-          !admin.passwordHash || !await compare(ADMIN_SEED_PASSWORD, admin.passwordHash) ||
+          !admin.passwordHash || !await compare(adminSeedPassword, admin.passwordHash) ||
           !admin.userRoles.some(assignment => assignment.role.name === "superadmin" && !assignment.role.deletedAt)) {
         throw new Error("Admin seed verification failed for " + email);
       }
