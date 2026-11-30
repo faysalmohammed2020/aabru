@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PortPos integration verification</title>
+<style>body{font:16px/1.65 system-ui;max-width:880px;margin:48px auto;padding:0 24px;color:#272333}h1,h2{line-height:1.25}code{background:#f4edf6;padding:2px 5px}li{margin:8px 0}a{color:#a70087}</style>
+<h1>PortPos integration</h1><p>Verified 30 November 2026. Implemented against <a href="https://developer.portpos.com/documentation-v2.php">PortPos API v2</a>.</p>
+<h2>Configure</h2><ol>
+<li>Open <code>/admin/settings</code> → Payment Settings → Add New Payment Gateway. Select PortPos.</li>
+<li>Enter the merchant App Key and Secret Key. Select Sandbox for testing, or Live with the matching live credentials. Enable and save.</li>
+<li>Set <code>PAYMENT_PUBLIC_URL</code> to the application's public HTTPS origin, then restart the application after changing environment settings. Localhost cannot receive provider callbacks. Update this value whenever a temporary tunnel URL changes.</li>
+<li>Keep <code>PAYMENT_GATEWAY_ENCRYPTION_KEY</code> stable and at least 32 characters; if omitted, the existing authentication secret is used. Rotating this secret without migrating encrypted credentials prevents decryption of saved gateways and payment attempts.</li>
+</ol>
+<p>Callback URLs are generated automatically: <code>/api/portpos/ipn</code> and a signed <code>/api/portpos/return</code> URL. Checkout collects the required billing email and postcode.</p>
+<h2>Implemented safeguards</h2><ul>
+<li>Credentials encrypted at rest; admin and public gateway responses redact secrets.</li>
+<li>Signed-in order ownership, same-origin checks, rate limits, bounded callback bodies and signed return state.</li>
+<li>Authenticated provider verification checks invoice, local reference, amount and currency before recording payment.</li>
+<li>Durable payment attempts prevent duplicate initialization; settlement locks the order and commits reserved inventory once.</li>
+<li>Resume, verify and close checkout controls; admin payment control supports PortPos verification. Closing an uncertain payment retains its record and inventory holds.</li>
+</ul>
+<h2>Verification</h2><ul>
+<li>Automated suite: 76 passed, 0 failed, 3 skipped. Includes 20 focused PortPos tests covering authentication, validation, encrypted settings, duplicate attempts, uncertain timeouts and settlement.</li>
+<li>Changed-file ESLint and production build passed.</li>
+<li>Browser checks passed for actual admin create/edit, encrypted persistence, redacted API responses, hidden disabled gateway and checkout billing fields. Temporary test accounts and gateway were removed.</li>
+</ul>
+<p><a href="ui-verification.json">Browser verification results</a> · <a href="admin-portpos-form.png">Admin screenshot</a> · <a href="checkout-portpos-fields.png">Checkout screenshot</a></p>
+<h2>Remaining merchant validation</h2>
+<p>No real merchant credentials or charge were used. Complete a sandbox payment with your PortPos account to verify the external hosted checkout and public callback delivery, then repeat the merchant-approved live validation before accepting production payments.</p>
+<p>Only a verified <code>ACCEPTED</code> invoice settles an order. Other provider statuses and uncertain network failures remain pending for verification; they do not automatically release inventory. Automated PortPos refunds are not included; existing refund administration remains available.</p>
+</html>

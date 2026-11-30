@@ -6,6 +6,10 @@ import { logActivity } from '@/lib/activity-log';
 import { getAccessContext } from '@/lib/rbac';
 import { normalizeEpsGatewaySettings } from '@/lib/eps-settings';
 import { normalizeAiblWalletGatewaySettings } from '@/lib/aibl-wallet-settings';
+import { publicPortposSettings } from '@/lib/portpos-settings';
+import { normalizePortposSettings } from '@/lib/portpos-secrets';
+import { PortposError } from '@/lib/portpos-core';
+import { isSameOriginRequest } from '@/lib/request-origin';
 
 function toPaymentLogSnapshot(payment: {
   id: number;
@@ -33,6 +37,7 @@ function gatewayObject(value: unknown): Record<string, any> {
 
 function redactGatewayData(value: unknown) {
   const data = gatewayObject(value);
+  if (String(data.type || '').toUpperCase() === 'PORTPOS') return publicPortposSettings(data);
   if (String(data.type || '').toUpperCase() === 'AIBL_WALLET') return normalizeAiblWalletGatewaySettings(data);
   if (String(data.type || '').toUpperCase() === 'EPS') return normalizeEpsGatewaySettings(data);
   if (String(data.type || '').toUpperCase() !== 'SSLCOMMERZ') return data;
@@ -76,8 +81,17 @@ export async function PUT(
       return NextResponse.json({ error: 'Global payment management permission required' }, { status: 403 });
     }
     if (existing.orderId !== null) return NextResponse.json({ error: 'Transaction records cannot be edited as gateway settings' }, { status: 400 });
-    if (!['MANUAL', 'SSLCOMMERZ', 'EPS', 'AIBL_WALLET'].includes(type)) {
+    if (!['MANUAL', 'SSLCOMMERZ', 'EPS', 'AIBL_WALLET', 'PORTPOS'].includes(type)) {
       return NextResponse.json({ error: 'Invalid payment gateway type' }, { status: 400 });
+    }
+    if (type === 'PORTPOS' || previous.type === 'PORTPOS') {
+      if (!access.hasGlobal('settings.payment.manage') && !access.hasGlobal('settings.manage')) return NextResponse.json({ error: 'Global payment management permission required' }, { status: 403 });
+      if (!isSameOriginRequest(request)) return NextResponse.json({ error: 'Same-origin request required' }, { status: 403 });
+      const changingAccount = type !== previous.type || (type === 'PORTPOS' && (Boolean(incoming.appKey || incoming.secretKey) || (incoming.sandbox !== false) !== (previous.sandbox !== false)));
+      if (previous.type === 'PORTPOS' && changingAccount && await prisma.payment.count({ where: {
+        orderId: { not: null }, provider: 'PORTPOS', status: { in: ['INITIATED', 'AUTHORIZED'] },
+        paymentGatewayData: { path: ['gatewayId'], equals: paymentId },
+      } })) return NextResponse.json({ error: 'Verify pending PortPos attempts before changing merchant keys, environment or gateway type.' }, { status: 409 });
     }
     let mergedGatewayData: Record<string, any> = {
       ...incoming,
@@ -87,6 +101,10 @@ export async function PUT(
         : {}),
     };
     if (type === 'AIBL_WALLET') mergedGatewayData = normalizeAiblWalletGatewaySettings(mergedGatewayData);
+    if (type === 'PORTPOS') {
+      try { mergedGatewayData = normalizePortposSettings(incoming, previous); }
+      catch (error) { return NextResponse.json({ error: error instanceof PortposError ? error.message : 'Invalid PortPos settings' }, { status: error instanceof PortposError ? error.status : 400 }); }
+    }
     if (type === 'EPS') {
       try { mergedGatewayData = normalizeEpsGatewaySettings(mergedGatewayData); }
       catch (error) { return NextResponse.json({ error: error instanceof Error ? error.message : 'Invalid EPS settings' }, { status: 400 }); }
@@ -163,6 +181,12 @@ export async function DELETE(
     }
 
     if (existing.orderId !== null) return NextResponse.json({ error: 'Transaction records cannot be deleted as gateway settings' }, { status: 400 });
+    if (gatewayObject(existing.paymentGatewayData).type === 'PORTPOS') {
+      if (!access.hasGlobal('settings.payment.manage') && !access.hasGlobal('settings.manage')) return NextResponse.json({ error: 'Global payment management permission required' }, { status: 403 });
+      if (!isSameOriginRequest(request)) return NextResponse.json({ error: 'Same-origin request required' }, { status: 403 });
+      if (await prisma.payment.count({ where: { orderId: { not: null }, provider: 'PORTPOS', status: { in: ['INITIATED', 'AUTHORIZED'] },
+        paymentGatewayData: { path: ['gatewayId'], equals: paymentId } } })) return NextResponse.json({ error: 'This gateway has pending PortPos attempts. Disable it instead of deleting it.' }, { status: 409 });
+    }
     if (gatewayObject(existing.paymentGatewayData).type === 'AIBL_WALLET' &&
         !access.hasGlobal('settings.payment.manage') && !access.hasGlobal('settings.manage')) {
       return NextResponse.json({ error: 'Global payment management permission required' }, { status: 403 });

@@ -18,6 +18,7 @@ import {
   X,
 } from "lucide-react";
 import { DeliveryConfirmationForm } from "@/components/customer/DeliveryConfirmationForm";
+import { PortposPaymentActions } from "@/components/customer/PortposPaymentActions";
 import ProductReviews from "@/components/ecommarce/ProductReviews";
 import { useLocale, useTranslations } from "next-intl";
 import { ecommerceFromRows } from "@/lib/analytics/ecommerce";
@@ -1227,6 +1228,8 @@ export default function OrderDetailsPage() {
               </div>
             </Card>
             {/* Order Summary */}
+            {order.paymentMethod.startsWith("PORTPOS:") && order.paymentStatus === "UNPAID" && ["PENDING", "CONFIRMED"].includes(order.status) &&
+              <PortposPaymentActions orderId={order.invoiceId} />}
             <Card className="card-theme p-0 shadow-sm">
               <div className="px-6 py-3 border-b border-border">
                 <h2 className="text-sm md:text-base font-semibold text-foreground">

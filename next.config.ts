@@ -137,7 +137,7 @@ const nextConfig: NextConfig = {
             : []),
         ],
       },
-      ...["cart", "orders", "customer-notifications", "admin", "scm", "auth", "aibl-wallet", "eps", "sslcommerz", "payment", "wishlist"].map(scope => ({
+      ...["cart", "orders", "customer-notifications", "admin", "scm", "auth", "aibl-wallet", "eps", "sslcommerz", "portpos", "payment", "wishlist"].map(scope => ({
         source: `/api/${scope}/:path*`,
         headers: [
           { key: "Cache-Control", value: "private, no-store, max-age=0" },

@@ -11,6 +11,7 @@ import { revalidateStorefrontCatalog } from "@/lib/storefront-catalog-cache";
 import { OrderStatus, Prisma } from "@/generated/prisma";
 import { EpsError } from "@/lib/eps";
 import { AiblWalletError } from "@/lib/aibl-wallet";
+import { PortposError } from "@/lib/portpos-core";
 import { syncCommissionEntriesForOrderStatus } from "@/lib/business-network/commission";
 import {
   OrderStatusTransitionError,
@@ -253,6 +254,14 @@ export async function PATCH(
     }
 
     const result = await prisma.$transaction(async (tx) => {
+      if (existingOrder.payment_method.startsWith("PORTPOS:")) {
+        await tx.$queryRaw(Prisma.sql`SELECT "id" FROM "Order" WHERE "id" = ${orderId} FOR UPDATE`);
+        const current = await tx.order.findUniqueOrThrow({ where: { id: orderId } });
+        if ((paymentStatus && paymentStatus !== current.paymentStatus) ||
+            (transactionId !== undefined && String(transactionId || "") !== String(current.transactionId || ""))) throw new PortposError("PortPos payment status and reference require verified settlement", 409);
+        delete data.paymentStatus; delete data.transactionId;
+        if (current.paymentStatus === "UNPAID" && requestedStatus && !["PENDING", "FAILED", "CANCELLED"].includes(requestedStatus)) throw new PortposError("Verify PortPos payment before processing this order", 409);
+      }
       if (existingOrder.payment_method.startsWith("AIBL_WALLET:")) {
         await tx.$queryRaw(
           Prisma.sql`SELECT "id" FROM "Order" WHERE "id" = ${orderId} FOR UPDATE`,
@@ -411,7 +420,7 @@ export async function PATCH(
     if (error instanceof OrderStatusTransitionError) {
       return NextResponse.json({ error: error.message }, { status: 400 });
     }
-    if (error instanceof EpsError || error instanceof AiblWalletError)
+    if (error instanceof EpsError || error instanceof AiblWalletError || error instanceof PortposError)
       return NextResponse.json(
         { error: error.message },
         { status: error.status },

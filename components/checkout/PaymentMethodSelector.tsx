@@ -13,6 +13,8 @@ type PaymentGateway = {
 };
 
 type Props = {
+  portposPendingOrderId?: number | null;
+  portposBusy?: boolean;
   aiblGuestOnly?: boolean;
   aiblPendingOrderId?: number | null;
   aiblBusy?: boolean;
@@ -45,6 +47,7 @@ type Props = {
 };
 
 export default function PaymentMethodSelector({
+  portposPendingOrderId = null, portposBusy = false,
   aiblGuestOnly = false,
   aiblPendingOrderId = null, aiblBusy = false, onVerifyAiblPayment,
   epsEmail, onEpsEmailChange, epsPostcode, onEpsPostcodeChange,
@@ -85,7 +88,7 @@ export default function PaymentMethodSelector({
           ? "SSLCOMMERZ"
           : type === "MANUAL"
             ? String(pg?.channel || t("manualPayment"))
-            : type === "AIBL_WALLET" ? "AIBL Islamic Wallet"
+            : type === "AIBL_WALLET" ? "AIBL Islamic Wallet" : type === "PORTPOS" ? "PortPos"
             : type;
 
       return {
@@ -113,16 +116,18 @@ export default function PaymentMethodSelector({
   const isCOD = selectedMethod === "CashOnDelivery";
   const isSSL = selectedMethod?.startsWith("SSLCOMMERZ:");
   const isEPS = selectedMethod?.startsWith("EPS:");
+  const isPortpos = selectedMethod?.startsWith("PORTPOS:");
   const isAibl = selectedMethod?.startsWith("AIBL_WALLET:");
   const isManual = selectedMethod?.startsWith("MANUAL:");
 
   const selectedManual = methods.find((m) => m.key === selectedMethod);
+  const resumingPayment = epsPendingOrderId !== null || aiblPendingOrderId !== null || portposPendingOrderId !== null;
 
   return (
-    <div className="space-y-6">
+    <form className="space-y-6" noValidate={resumingPayment} onSubmit={(event) => { event.preventDefault(); onNext(); }}>
       <div className="flex items-center justify-between">
         <h2 className="text-xl sm:text-2xl font-bold">{t("title")}</h2>
-        <Button variant="ghost" onClick={onBack}>
+        <Button type="button" variant="ghost" onClick={onBack}>
           <ArrowLeft className="w-4 h-4 mr-2" />
           {t("back")}
         </Button>
@@ -153,6 +158,7 @@ export default function PaymentMethodSelector({
                   </div>
                 )}
                 {m.type === "EPS" && <div className="text-xs text-muted-foreground">{t("epsDescription")}</div>}
+                {m.type === "PORTPOS" && <div className="text-xs text-muted-foreground">Pay securely on the PortPos hosted payment page.</div>}
                 {m.type === "AIBL_WALLET" && <div className="text-xs text-muted-foreground">Continue securely on the AIBL Islamic Wallet payment page.</div>}
 
                 {/* Manual info */}
@@ -171,9 +177,11 @@ export default function PaymentMethodSelector({
               <input
                 type="radio"
                 name="payment_method"
+                required
+                value={m.key}
                 className="h-4 w-4"
                 checked={selectedMethod === m.key}
-                disabled={epsPendingOrderId !== null || aiblPendingOrderId !== null}
+                disabled={epsPendingOrderId !== null || aiblPendingOrderId !== null || portposPendingOrderId !== null}
                 onChange={() => onMethodChange(m.key)}
               />
             </label>
@@ -202,6 +210,8 @@ export default function PaymentMethodSelector({
 
           <LabeledInput
             id="transactionId"
+            required
+            pattern={".*\\S.*"}
             label={t("transactionId")}
             placeholder={t("transactionPlaceholder")}
             value={transactionId}
@@ -209,8 +219,8 @@ export default function PaymentMethodSelector({
           />
 
           <div className="space-y-2">
-            <label className="text-sm font-medium">{t("screenshot")}</label>
-            <input type="file" accept="image/*" onChange={onScreenshotChange} />
+            <label htmlFor="payment-screenshot" className="text-sm font-medium">{t("screenshot")}</label>
+            <input id="payment-screenshot" type="file" accept="image/*" required={!paymentScreenshotUrl} onChange={onScreenshotChange} />
             {isUploadingScreenshot && (
               <p className="text-xs text-muted-foreground">{t("uploading")}</p>
             )}
@@ -231,12 +241,12 @@ export default function PaymentMethodSelector({
       )}
 
       {/* SSL / COD হলে extra কিছু লাগবে না */}
-      {isEPS && (
+      {(isEPS || isPortpos) && (
         <div className="rounded-xl border border-border p-4 space-y-4">
-          <p className="text-sm text-muted-foreground">{t("epsRedirect")}</p>
-          <LabeledInput id="eps-email" label={t("epsEmail")} type="email" required value={epsEmail}
+          <p className="text-sm text-muted-foreground">{isPortpos ? "You will be redirected to PortPos to complete payment." : t("epsRedirect")}</p>
+          <LabeledInput id="eps-email" label={isPortpos ? "Billing email" : t("epsEmail")} type="email" required maxLength={isPortpos ? 50 : undefined} value={epsEmail}
             onChange={(event: React.ChangeEvent<HTMLInputElement>) => onEpsEmailChange(event.target.value)} />
-          <LabeledInput id="eps-postcode" label={t("epsPostcode")} required maxLength={20} value={epsPostcode}
+          <LabeledInput id="eps-postcode" label={isPortpos ? "Billing postcode" : t("epsPostcode")} required minLength={isPortpos ? 3 : 1} pattern={isPortpos ? "\\S.{1,6}\\S" : ".*\\S.*"} maxLength={isPortpos ? 8 : 20} value={epsPostcode}
             onChange={(event: React.ChangeEvent<HTMLInputElement>) => onEpsPostcodeChange(event.target.value)} />
         </div>
       )}
@@ -281,19 +291,19 @@ export default function PaymentMethodSelector({
       </div>
 
       {isAibl && <p className="text-sm text-muted-foreground">You will enter your wallet details on the bank-hosted payment page.</p>}
-      <Button className="w-full" onClick={onNext} aria-busy={isSubmitting} disabled={isSubmitting || (!selectedMethod && aiblPendingOrderId === null) || (!legalConsentAccepted && aiblPendingOrderId === null) || epsVerificationBusy || aiblBusy}>
-        {aiblPendingOrderId !== null ? "Resume AIBL payment" : epsPendingOrderId !== null ? t("epsResume") : t("placeOrder")}
+      <Button type="submit" className="w-full" aria-busy={isSubmitting || portposBusy} disabled={isSubmitting || (!selectedMethod && !resumingPayment) || (!legalConsentAccepted && !resumingPayment) || (isManual && isUploadingScreenshot && !resumingPayment) || epsVerificationBusy || aiblBusy || portposBusy}>
+        {portposPendingOrderId !== null ? "Resume PortPos payment" : aiblPendingOrderId !== null ? "Resume AIBL payment" : epsPendingOrderId !== null ? t("epsResume") : t("placeOrder")}
       </Button>
       {aiblPendingOrderId !== null && <div role="status" className="space-y-2 rounded border p-3">
         <p>Pending AIBL payment for order #{aiblPendingOrderId}. This order will be reused.</p>
-        <Button variant="outline" onClick={onVerifyAiblPayment} disabled={aiblBusy}>Verify pending payment</Button>
+        <Button type="button" variant="outline" onClick={onVerifyAiblPayment} disabled={aiblBusy}>Verify pending payment</Button>
       </div>}
       {epsPendingOrderId !== null && (
         <div className="rounded border p-3 space-y-2" role="status">
           <p className="text-sm">{t("epsPendingOrder", { id: epsPendingOrderId })}</p>
-          <Button variant="outline" onClick={onVerifyEpsPayment} disabled={epsVerificationBusy}>{t("epsVerify")}</Button>
+          <Button type="button" variant="outline" onClick={onVerifyEpsPayment} disabled={epsVerificationBusy}>{t("epsVerify")}</Button>
         </div>
       )}
-    </div>
+    </form>
   );
 }

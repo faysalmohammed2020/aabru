@@ -5,7 +5,7 @@ import { PaymentControlError } from "./authorization";
 import { aiblWalletObject } from "@/lib/aibl-wallet-settings";
 
 const statuses = ["INITIATED", "AUTHORIZED", "CAPTURED", "FAILED", "REFUNDED", "VOIDED"] as const;
-const providers = ["EPS", "SSLCOMMERZ", "AIBL_WALLET"] as const;
+const providers = ["EPS", "SSLCOMMERZ", "AIBL_WALLET", "PORTPOS"] as const;
 export const paymentProjection = {
   id: true, orderId: true, amount: true, currency: true, provider: true, status: true,
   externalId: true, createdAt: true, updatedAt: true,

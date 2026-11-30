@@ -8,12 +8,13 @@ import { recordPaymentEvent, safeGatewayStatus, type PaymentProvider } from "./t
 
 import { querySslcommerzPayment, paymentAmountMatches } from "./gateway-query";
 import { queryAiblWalletPayment } from "@/lib/aibl-wallet";
+import { queryPortposPayment } from "@/lib/portpos";
 
 export async function compareGatewayPayment(paymentId: number, actorUserId: string) {
   const payment = await prisma.payment.findUnique({ where: { id: paymentId }, include: {
     order: { select: { paymentStatus: true } },
   } });
-  if (!payment?.orderId || !payment.externalId || !["EPS", "SSLCOMMERZ", "AIBL_WALLET"].includes(payment.provider || "")) {
+  if (!payment?.orderId || !payment.externalId || !["EPS", "SSLCOMMERZ", "AIBL_WALLET", "PORTPOS"].includes(payment.provider || "")) {
     throw new PaymentControlError("Online payment attempt not found", 404);
   }
   const provider = payment.provider as PaymentProvider;
@@ -46,6 +47,12 @@ export async function compareGatewayPayment(paymentId: number, actorUserId: stri
       remoteFinal = response.transactionId ? "SUCCESS" : "UNKNOWN";
       // AIBL documents no echoed bill/amount/currency in verify. Do not fabricate matches.
       referenceMatches = null; amountMatches = null;
+    } else if (provider === "PORTPOS") {
+      const response = await queryPortposPayment(payment);
+      gatewayStatus = safeGatewayStatus(response.status);
+      referenceMatches = response.reference === payment.externalId;
+      amountMatches = paymentAmountMatches(response.amount, payment.amount);
+      remoteFinal = response.accepted ? "SUCCESS" : "PENDING";
     } else {
       const response = await querySslcommerzPayment(payment, actorUserId);
       gatewayStatus = safeGatewayStatus(response.status);

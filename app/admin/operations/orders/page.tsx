@@ -2468,6 +2468,7 @@ const OrderManagement = () => {
                             <select
                               aria-label={t("detail.paymentStatusLabel")}
                               value={editPaymentStatus}
+                              disabled={orderDetail.payment_method.startsWith("PORTPOS:")}
                               onChange={(e) =>
                                 setEditPaymentStatus(
                                   e.target.value as PaymentStatusType,
@@ -2493,6 +2494,7 @@ const OrderManagement = () => {
                             <input
                               aria-label={t("detail.transactionIdLabel")}
                               value={editTransactionId}
+                              readOnly={orderDetail.payment_method.startsWith("PORTPOS:")}
                               onChange={(e) =>
                                 setEditTransactionId(e.target.value)
                               }

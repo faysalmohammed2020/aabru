@@ -127,6 +127,8 @@ export default function CheckoutPage() {
   const [mobile, setMobile] = useState("");
   const [email, setEmail] = useState("");
   const [epsPostcode, setEpsPostcode] = useState("");
+  const [pendingPortposPayment, setPendingPortposPayment] = useState<{ orderId: number } | null>(null);
+  const [portposBusy, setPortposBusy] = useState(false);
   const [pendingEpsPayment, setPendingEpsPayment] = useState<{ orderId: number; paymentInitToken: string | null } | null>(null);
   const [epsVerificationBusy, setEpsVerificationBusy] = useState(false);
   const [pendingAiblPayment, setPendingAiblPayment] = useState<{ orderId: number; paymentInitToken?: string | null } | null>(null);
@@ -135,6 +137,34 @@ export default function CheckoutPage() {
   const [aiblGuestCheckout, setAiblGuestCheckout] = useState(false);
   const placingOrder = useRef(false);
   const [isPlacingOrder, setIsPlacingOrder] = useState(false);
+  useEffect(() => {
+    const controller = new AbortController();
+    fetch("/api/portpos/pending", { cache: "no-store", signal: controller.signal }).then(r => r.json()).then(value => {
+      if (controller.signal.aborted) return;
+      if (value.completed === true) { router.replace("/ecommerce/payment-result"); return; }
+      if (Number.isSafeInteger(value.pending?.orderId) && value.pending.orderId > 0) setPendingPortposPayment({ orderId: value.pending.orderId });
+    }).catch(() => undefined);
+    return () => controller.abort();
+  }, [router]);
+  async function handlePortposPayment(action: "init" | "status" | "close") {
+    if (!pendingPortposPayment || portposBusy) return;
+    setPortposBusy(true);
+    try {
+      const response = await fetch(`/api/portpos/${action === "close" ? "pending" : action}`, {
+        method: action === "close" ? "DELETE" : "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(pendingPortposPayment),
+      });
+      const value = await response.json();
+      if (!response.ok) { toast.error(value.error || "PortPos payment could not be confirmed"); return; }
+      if (action === "close") {
+        setPendingPortposPayment(null); setPaymentMethod(""); setPlacedOrder(null); setStep("payment");
+        setAiblCancellationMessage(value.message); return;
+      }
+      if (value.redirectUrl) { window.location.href = value.redirectUrl; return; }
+      if (value.status === "success") { router.replace("/ecommerce/payment-result"); router.refresh(); return; }
+      toast.message(value.message || "PortPos payment remains pending verification");
+    } catch { toast.error("PortPos payment could not be confirmed. Verify the existing order before paying again."); }
+    finally { setPortposBusy(false); }
+  }
   useEffect(() => {
     const controller = new AbortController();
     fetch("/api/aibl-wallet/pending", { cache: "no-store", signal: controller.signal }).then((r) => r.json()).then((value) => {
@@ -892,6 +922,7 @@ export default function CheckoutPage() {
 
   const handlePlaceOrder = async () => {
     if (pendingAiblPayment) { await handleAiblPayment("init"); return; }
+    if (pendingPortposPayment) { await handlePortposPayment("init"); return; }
     if (placingOrder.current) return;
     if (pendingEpsPayment) { await handleResumeEpsPayment(); return; }
     if (itemsToRender.length === 0) {
@@ -902,11 +933,12 @@ export default function CheckoutPage() {
     const isCOD = paymentMethod === "CashOnDelivery";
     const isSSLCOMMERZ = paymentMethod.startsWith("SSLCOMMERZ:");
     const isEPS = paymentMethod.startsWith("EPS:");
+    const isPortpos = paymentMethod.startsWith("PORTPOS:");
     const isAiblWallet = paymentMethod.startsWith("AIBL_WALLET:");
     if (!isAuthenticated && !isAiblWallet) { toast.error("Please sign in to use this payment method"); return; }
-    const isOnlinePayment = isSSLCOMMERZ || isEPS || isAiblWallet;
+    const isOnlinePayment = isSSLCOMMERZ || isEPS || isAiblWallet || isPortpos;
     const isManualPayment = !isCOD && !isOnlinePayment;
-    if (isEPS && (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !epsPostcode.trim())) {
+    if ((isEPS || isPortpos) && (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !epsPostcode.trim())) {
       toast.error(t("errors.requiredInformation"));
       return;
     }
@@ -975,6 +1007,7 @@ export default function CheckoutPage() {
       address_details: deliveryAddress || "N/A",
       payment_method: paymentMethod,
       ...(isEPS ? { epsPostcode: epsPostcode.trim() } : {}),
+      ...(isPortpos ? { portposPostcode: epsPostcode.trim() } : {}),
       items,
       transactionId: isManualPayment ? transactionId : null,
       paymentStatus: computedPaymentStatus,
@@ -1017,6 +1050,7 @@ export default function CheckoutPage() {
       }
 
       const createdOrder = await res.json();
+      if (isPortpos) setPendingPortposPayment({ orderId: createdOrder.id });
       if (isAiblWallet) setPendingAiblPayment({ orderId: createdOrder.id, paymentInitToken: createdOrder.paymentInitToken || null });
       if (isEPS) setPendingEpsPayment({ orderId: createdOrder.id, paymentInitToken: createdOrder.paymentInitToken || null });
       setPlacedOrder({ ...uiOrderData, orderId: createdOrder.id });
@@ -1037,7 +1071,7 @@ export default function CheckoutPage() {
 
       if (isOnlinePayment) {
         const gatewayId = Number(paymentMethod.split(":")[1]);
-        const initRes = await fetch(isAiblWallet ? "/api/aibl-wallet/init" : isEPS ? "/api/eps/init" : "/api/sslcommerz/init", {
+        const initRes = await fetch(isPortpos ? "/api/portpos/init" : isAiblWallet ? "/api/aibl-wallet/init" : isEPS ? "/api/eps/init" : "/api/sslcommerz/init", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
@@ -1049,7 +1083,7 @@ export default function CheckoutPage() {
 
         const initData = await initRes.json().catch(() => null);
         if (!initRes.ok || !initData?.redirectUrl) {
-          toast.error((isEPS || isAiblWallet) && initData?.error ? initData.error : t("errors.gatewayStartFailed"));
+          toast.error((isEPS || isAiblWallet || isPortpos) && initData?.error ? initData.error : t("errors.gatewayStartFailed"));
           return;
         }
 
@@ -1201,6 +1235,15 @@ export default function CheckoutPage() {
       />
       <div className="container mx-auto px-4">
         {/* Header */}
+        {pendingPortposPayment && <section className="mx-auto mb-4 max-w-6xl space-y-3 rounded border bg-card p-4" aria-label="Pending PortPos payment">
+          <p>Pending PortPos payment for order #{pendingPortposPayment.orderId}. Resume or verify this payment before paying again.</p>
+          <div className="flex flex-wrap gap-2">
+            <Button disabled={portposBusy} onClick={() => void handlePortposPayment("init")}>Resume payment</Button>
+            <Button variant="outline" disabled={portposBusy} onClick={() => void handlePortposPayment("status")}>Verify payment</Button>
+            <Button variant="outline" disabled={portposBusy} onClick={() => void handlePortposPayment("close")}>Choose another method</Button>
+          </div>
+          <p className="text-sm text-muted-foreground">Closing checkout keeps any existing bank attempt pending verification. Do not pay an old payment link after switching gateways.</p>
+        </section>}
         {pendingAiblPayment && <section className="mx-auto mb-4 max-w-6xl space-y-2 rounded border bg-card p-4" aria-label="Pending AIBL order">
           <p>Pending AIBL payment for order #{pendingAiblPayment.orderId}. Resume, verify, or cancel this checkout to choose another payment method.</p>
           <div className="flex flex-wrap gap-2"><Button disabled={aiblBusy} onClick={() => void handleAiblPayment("init")}>Resume payment</Button>
@@ -1231,7 +1274,7 @@ export default function CheckoutPage() {
 
               {/* Step 1 */}
               {step === "details" && (
-                <div className="space-y-6">
+                <form className="space-y-6" onSubmit={(event) => { event.preventDefault(); handleGoToPaymentStep(); }}>
                   <div className="flex items-center gap-3 mb-6">
                     <div className="w-2 h-8 bg-primary rounded-full"></div>
                     <h2 className="text-2xl font-bold text-foreground">{t("steps.details")}</h2>
@@ -1240,6 +1283,9 @@ export default function CheckoutPage() {
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6">
                     <LabeledInput
                       id="name"
+                      required
+                      pattern={".*\\S.*"}
+                      autoComplete="name"
                       label={t("fields.fullName")}
                       placeholder={t("fields.namePlaceholder")}
                       value={name}
@@ -1249,6 +1295,10 @@ export default function CheckoutPage() {
 
                     <LabeledInput
                       id="mobile"
+                      required
+                      type="tel"
+                      pattern={"\\+?[0-9 \\-]{9,15}"}
+                      autoComplete="tel"
                       label={t("fields.mobile")}
                       placeholder="01XXXXXXXXX"
                       value={mobile}
@@ -1258,6 +1308,8 @@ export default function CheckoutPage() {
 
                     <LabeledInput
                       id="email"
+                      type="email"
+                      autoComplete="email"
                       label={t("fields.emailOptional")}
                       placeholder={t("fields.emailPlaceholder")}
                       value={email}
@@ -1326,6 +1378,8 @@ export default function CheckoutPage() {
 
                     <LabeledInput
                       id="country"
+                      required
+                      pattern={".*\\S.*"}
                       label={t("fields.country")}
                       placeholder={t("fields.countryPlaceholder")}
                       value={country}
@@ -1335,6 +1389,8 @@ export default function CheckoutPage() {
 
                     <LabeledInput
                       id="location"
+                      required
+                      pattern={".*\\S.*"}
                       label={t("fields.district")}
                       placeholder={t("fields.districtPlaceholder")}
                       value={location}
@@ -1348,6 +1404,7 @@ export default function CheckoutPage() {
                       </label>
                       <select
                         id="area"
+                        required
                         value={area}
                         onChange={(e) => setArea(e.target.value as AllowedShippingArea)}
                         className="w-full h-11 rounded-md border border-border bg-background px-3 text-sm outline-none focus:ring-2 focus:ring-primary/30"
@@ -1379,6 +1436,8 @@ export default function CheckoutPage() {
                       </label>
                       <textarea
                         id="deliveryAddress"
+                        required
+                        ref={(element) => { element?.setCustomValidity(deliveryAddress && !deliveryAddress.trim() ? t("errors.addressRequired") : ""); }}
                         className="w-full h-24 sm:h-32 p-3 sm:p-4 border border-border rounded-lg sm:rounded-xl bg-background text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/30"
                         placeholder={t("fields.addressPlaceholder")}
                         value={deliveryAddress}
@@ -1389,16 +1448,18 @@ export default function CheckoutPage() {
 
                   <Button
                     className="w-full bg-primary hover:bg-primary/90 text-primary-foreground py-2 sm:py-3 text-base sm:text-lg font-semibold rounded-lg sm:rounded-xl shadow-lg hover:shadow-xl transition-all duration-300"
-                    onClick={handleGoToPaymentStep}
+                    type="submit"
                   >
                     {t("nextStep")}
                   </Button>
-                </div>
+                </form>
               )}
 
               {/* Step 2 */}
               {step === "payment" && (
                 <PaymentMethodSelector
+                  portposPendingOrderId={pendingPortposPayment?.orderId ?? null}
+                  portposBusy={portposBusy}
                   aiblPendingOrderId={pendingAiblPayment?.orderId ?? null}
                   aiblBusy={aiblBusy}
                   onVerifyAiblPayment={() => void handleAiblPayment("status")}

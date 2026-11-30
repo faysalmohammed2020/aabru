@@ -6,6 +6,10 @@ import { logActivity } from '@/lib/activity-log';
 import { getAccessContext } from '@/lib/rbac';
 import { normalizeEpsGatewaySettings } from '@/lib/eps-settings';
 import { normalizeAiblWalletGatewaySettings } from '@/lib/aibl-wallet-settings';
+import { publicPortposSettings } from '@/lib/portpos-settings';
+import { normalizePortposSettings } from '@/lib/portpos-secrets';
+import { PortposError } from '@/lib/portpos-core';
+import { isSameOriginRequest } from '@/lib/request-origin';
 
 function toPaymentLogSnapshot(payment: {
   id: number;
@@ -33,6 +37,7 @@ function gatewayObject(value: unknown): Record<string, any> {
 
 function redactGatewayData(value: unknown) {
   const data = gatewayObject(value);
+  if (String(data.type || '').toUpperCase() === 'PORTPOS') return publicPortposSettings(data);
   if (String(data.type || '').toUpperCase() === 'AIBL_WALLET') return normalizeAiblWalletGatewaySettings(data);
   if (String(data.type || '').toUpperCase() === 'EPS') return normalizeEpsGatewaySettings(data);
   if (String(data.type || '').toUpperCase() !== 'SSLCOMMERZ') return data;
@@ -91,8 +96,15 @@ export async function POST(request: NextRequest) {
     const { paymentGatewayData, orderId, amount } = body;
     let gatewayData = gatewayObject(paymentGatewayData);
     const gatewayType = String(gatewayData.type || '').toUpperCase();
-    if (!['MANUAL', 'SSLCOMMERZ', 'EPS', 'AIBL_WALLET'].includes(gatewayType)) {
+    if (!['MANUAL', 'SSLCOMMERZ', 'EPS', 'AIBL_WALLET', 'PORTPOS'].includes(gatewayType)) {
       return NextResponse.json({ error: 'Invalid payment gateway type' }, { status: 400 });
+    }
+    if (gatewayType === 'PORTPOS') {
+      if (!access.hasGlobal('settings.payment.manage') && !access.hasGlobal('settings.manage')) return NextResponse.json({ error: 'Global payment management permission required' }, { status: 403 });
+      if (!isSameOriginRequest(request)) return NextResponse.json({ error: 'Same-origin request required' }, { status: 403 });
+      if (orderId !== undefined && orderId !== null) return NextResponse.json({ error: 'Gateway settings cannot create transaction records' }, { status: 400 });
+      try { gatewayData = normalizePortposSettings(gatewayData); }
+      catch (error) { return NextResponse.json({ error: error instanceof PortposError ? error.message : 'Invalid PortPos settings' }, { status: error instanceof PortposError ? error.status : 400 }); }
     }
     if (gatewayType === 'AIBL_WALLET') {
       if (!access.hasGlobal('settings.payment.manage') && !access.hasGlobal('settings.manage')) return NextResponse.json({ error: 'Global payment management permission required' }, { status: 403 });

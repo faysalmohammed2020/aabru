@@ -3,6 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
+    "test:portpos": "node --import tsx --test tests/portpos.test.mjs",
     "test": "node --import tsx --test tests/*.test.mjs",
     "audit:site": "node --import tsx scripts/audit-site.mjs",
     "dev": "cross-env NODE_OPTIONS=--max-old-space-size=6144 next dev --turbopack",

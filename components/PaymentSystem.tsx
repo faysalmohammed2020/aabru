@@ -25,6 +25,9 @@ interface PaymentGatewayData {
   storePassword?: string;
   hasStorePassword?: boolean;
   sandbox?: boolean;
+  appKey?: string;
+  secretKey?: string;
+  hasCredentials?: boolean;
   successUrl?: string;
   failUrl?: string;
   cancelUrl?: string;
@@ -47,7 +50,7 @@ export default function PaymentGatewayManager() {
   const [isDialogOpen, setIsDialogOpen] = useState(false);
 
   // Form states
-  const [gatewayType, setGatewayType] = useState<"MANUAL" | "SSLCOMMERZ" | "EPS" | "AIBL_WALLET">(
+  const [gatewayType, setGatewayType] = useState<"MANUAL" | "SSLCOMMERZ" | "EPS" | "AIBL_WALLET" | "PORTPOS">(
     "MANUAL"
   );
 
@@ -63,6 +66,24 @@ export default function PaymentGatewayManager() {
   const [sslIpnUrl, setSslIpnUrl] = useState("");
   const [epsActive, setEpsActive] = useState(false);
   const [aiblActive, setAiblActive] = useState(false);
+  const [portposAppKey, setPortposAppKey] = useState("");
+  const [portposSecretKey, setPortposSecretKey] = useState("");
+  const [portposSandbox, setPortposSandbox] = useState(true);
+  const [portposActive, setPortposActive] = useState(false);
+  const [portposVerifyOrderId, setPortposVerifyOrderId] = useState("");
+  const [portposVerifyBusy, setPortposVerifyBusy] = useState(false);
+  async function verifyPortposOrder() {
+    if (!/^\d+$/.test(portposVerifyOrderId) || Number(portposVerifyOrderId) <= 0 || portposVerifyBusy) return;
+    setPortposVerifyBusy(true);
+    try {
+      const response = await fetch("/api/portpos/status", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ orderId: Number(portposVerifyOrderId) }) });
+      const value = await response.json();
+      if (!response.ok) toast.error(value.error || "PortPos verification unavailable");
+      else toast.message(`${value.status}: ${value.message}`);
+    } catch { toast.error("PortPos verification unavailable"); }
+    finally { setPortposVerifyBusy(false); }
+  }
+  const portposSettings = (): PaymentGatewayData => ({ type: "PORTPOS", appKey: portposAppKey.trim(), secretKey: portposSecretKey.trim(), sandbox: portposSandbox, isActive: portposActive });
   const [aiblVerifyOrderId, setAiblVerifyOrderId] = useState("");
   const [aiblVerifyBusy, setAiblVerifyBusy] = useState(false);
   async function verifyAiblOrder() {
@@ -139,6 +160,7 @@ export default function PaymentGatewayManager() {
     setSslIpnUrl("");
     setEpsActive(false);
     setAiblActive(false);
+    setPortposAppKey(""); setPortposSecretKey(""); setPortposSandbox(true); setPortposActive(false);
     setEpsFailureStatuses("");
     setEpsCancellationStatuses("");
 
@@ -150,6 +172,7 @@ export default function PaymentGatewayManager() {
     const type = String((data as any)?.type || "").toUpperCase();
     if (type === "SSLCOMMERZ") return "SSLCOMMERZ" as const;
     if (type === "EPS") return "EPS" as const;
+    if (type === "PORTPOS") return "PORTPOS" as const;
     if (type === "AIBL_WALLET") return "AIBL_WALLET" as const;
     return "MANUAL" as const;
   };
@@ -209,6 +232,9 @@ export default function PaymentGatewayManager() {
           channel: channel.trim(),
           accountNumbers: validAccounts,
         };
+      } else if (gatewayType === "PORTPOS") {
+        if (!portposAppKey.trim() || !portposSecretKey.trim()) { toast.error("PortPos App Key and Secret Key are required"); return; }
+        paymentData = portposSettings();
       } else if (gatewayType === "AIBL_WALLET") {
         paymentData = normalizeAiblWalletGatewaySettings({ isActive: aiblActive });
       } else if (gatewayType === "EPS") {
@@ -246,7 +272,8 @@ export default function PaymentGatewayManager() {
         resetForm();
         fetchPayments();
       } else {
-        toast.error(t("errors.createFailed"));
+        const value = await response.json().catch(() => null);
+        toast.error(value?.error || t("errors.createFailed"));
       }
     } catch (error) {
       console.error("Failed to create payment gateway:", error);
@@ -276,6 +303,9 @@ export default function PaymentGatewayManager() {
           channel: channel.trim(),
           accountNumbers: validAccounts,
         };
+      } else if (gatewayType === "PORTPOS") {
+        if (Boolean(portposAppKey.trim()) !== Boolean(portposSecretKey.trim())) { toast.error("Enter both PortPos keys, or leave both blank to keep them"); return; }
+        paymentData = portposSettings();
       } else if (gatewayType === "AIBL_WALLET") {
         paymentData = normalizeAiblWalletGatewaySettings({ isActive: aiblActive });
       } else if (gatewayType === "EPS") {
@@ -313,7 +343,8 @@ export default function PaymentGatewayManager() {
         resetForm();
         fetchPayments();
       } else {
-        toast.error(t("errors.updateFailed"));
+        const value = await response.json().catch(() => null);
+        toast.error(value?.error || t("errors.updateFailed"));
       }
     } catch (error) {
       console.error("Failed to update payment gateway:", error);
@@ -360,6 +391,10 @@ export default function PaymentGatewayManager() {
             ? payment.paymentGatewayData.accountNumbers
             : [""]
         );
+      } else if (inferredType === "PORTPOS") {
+        setPortposAppKey(""); setPortposSecretKey("");
+        setPortposSandbox(payment.paymentGatewayData.sandbox !== false);
+        setPortposActive(payment.paymentGatewayData.isActive === true);
       } else if (inferredType === "AIBL_WALLET") {
         setAiblActive(payment.paymentGatewayData.isActive === true);
       } else if (inferredType === "EPS") {
@@ -480,7 +515,7 @@ export default function PaymentGatewayManager() {
                 id="gatewayType"
                 value={gatewayType}
                 onChange={(e) => {
-                  const next = e.target.value === "AIBL_WALLET" ? "AIBL_WALLET" : e.target.value === "EPS" ? "EPS" : e.target.value === "SSLCOMMERZ" ? "SSLCOMMERZ" : "MANUAL";
+                  const next = e.target.value === "PORTPOS" ? "PORTPOS" : e.target.value === "AIBL_WALLET" ? "AIBL_WALLET" : e.target.value === "EPS" ? "EPS" : e.target.value === "SSLCOMMERZ" ? "SSLCOMMERZ" : "MANUAL";
                   setGatewayType(next);
                 }}
                 className="w-full h-10 rounded-md border border-input bg-background px-3 py-2 text-sm"
@@ -488,10 +523,20 @@ export default function PaymentGatewayManager() {
                 <option value="MANUAL">{t("gatewayTypes.manual")}</option>
                 <option value="SSLCOMMERZ">SSLCommerz</option>
                 <option value="EPS">EPS</option>
+                <option value="PORTPOS">PortPos</option>
                 <option value="AIBL_WALLET">AIBL Islamic Wallet (UAT)</option>
               </select>
             </div>
 
+            {gatewayType === "PORTPOS" && <div className="space-y-4 rounded border p-4">
+              <div className="space-y-2"><Label htmlFor="portpos-app-key">PortPos App Key</Label>
+                <Input id="portpos-app-key" type="password" autoComplete="new-password" value={portposAppKey} onChange={e => setPortposAppKey(e.target.value)} placeholder={editingId ? "Leave both keys blank to keep saved credentials" : "Enter your PortPos App Key"} /></div>
+              <div className="space-y-2"><Label htmlFor="portpos-secret-key">PortPos Secret Key</Label>
+                <Input id="portpos-secret-key" type="password" autoComplete="new-password" value={portposSecretKey} onChange={e => setPortposSecretKey(e.target.value)} placeholder={editingId ? "Saved credentials are never displayed" : "Enter your PortPos Secret Key"} /></div>
+              <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={portposSandbox} onChange={e => setPortposSandbox(e.target.checked)} />Sandbox / test mode</label>
+              <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={portposActive} onChange={e => setPortposActive(e.target.checked)} />Enable PortPos at checkout</label>
+              <p className="text-xs text-muted-foreground">Use keys from the matching PortPos sandbox or live merchant panel. Return and IPN URLs are generated automatically from your public payment URL.</p>
+            </div>}
             {gatewayType === "AIBL_WALLET" && <div className="space-y-3 rounded border p-3 text-sm">
               <p>AIBL Islamic Wallet · UAT only. Configure credentials in server environment variables.</p>
               <label className="flex gap-2"><input type="checkbox" checked={aiblActive} onChange={(event) => setAiblActive(event.target.checked)} /> Enable AIBL Islamic Wallet</label>
@@ -688,6 +733,7 @@ export default function PaymentGatewayManager() {
           payments.map((payment) => (
             <Card
               key={payment.id}
+              data-payment-gateway-id={payment.id}
               className="hover:shadow-lg transition-shadow border"
             >
               <CardHeader className="pb-3">
@@ -697,6 +743,7 @@ export default function PaymentGatewayManager() {
                       ? "SSLCommerz"
                       : getGatewayType(payment.paymentGatewayData) === "AIBL_WALLET" ? "AIBL Islamic Wallet"
                       : getGatewayType(payment.paymentGatewayData) === "EPS" ? "EPS"
+                      : getGatewayType(payment.paymentGatewayData) === "PORTPOS" ? "PortPos"
                       : payment.paymentGatewayData?.channel || t("labels.unnamedChannel")}
                   </CardTitle>
                   <div className="flex gap-1">
@@ -770,6 +817,14 @@ export default function PaymentGatewayManager() {
                       {t("labels.noAccountNumbers")}
                     </p>
                   )
+                ) : getGatewayType(payment.paymentGatewayData) === "PORTPOS" ? (
+                  <div className="space-y-2 text-sm"><p>{payment.paymentGatewayData?.isActive ? "Enabled at checkout" : "Disabled"}</p>
+                    <p>{payment.paymentGatewayData?.sandbox !== false ? "Sandbox / test mode" : "Live mode"}</p>
+                    <p className="text-muted-foreground">{payment.paymentGatewayData?.hasCredentials ? "Merchant credentials saved securely" : "Merchant credentials missing"}</p>
+                    <Label htmlFor={`portpos-order-${payment.id}`}>Order ID to verify</Label>
+                    <Input id={`portpos-order-${payment.id}`} inputMode="numeric" value={portposVerifyOrderId} onChange={event => setPortposVerifyOrderId(event.target.value)} />
+                    <Button onClick={verifyPortposOrder} disabled={portposVerifyBusy || !/^\d+$/.test(portposVerifyOrderId)}>Verify pending payment</Button>
+                    <a href="/admin/payment-control" className="block underline">Payment attempts and transaction history</a></div>
                 ) : getGatewayType(payment.paymentGatewayData) === "AIBL_WALLET" ? (
                   <div className="space-y-3 text-sm">
                     <p>UAT only · {payment.paymentGatewayData?.isActive === true ? "Enabled" : "Disabled"}</p>

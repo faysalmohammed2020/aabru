@@ -1,0 +1,16 @@
+{
+  "passed": true,
+  "checks": [
+    "Foreign-origin initialization is rejected",
+    "Unauthenticated initialization is rejected before touching an order",
+    "Unsigned payment return cannot claim success",
+    "Real Add New Gateway form saves encrypted PortPos keys and admin API redacts them",
+    "Disabled fixture gateway remains hidden from public checkout",
+    "Editing keeps both secret inputs empty and preserves saved credentials on blank update",
+    "Details step blocks missing name/mobile and invalid phone before payment navigation",
+    "Payment step blocks missing/short PortPos postcode and accepts completed billing fields",
+    "Checkout shows PortPos billing email/postcode fields without any payment/provider request"
+  ],
+  "runtimeErrors": [],
+  "timestamp": "2026-11-30T08:48:35.596Z"
+}

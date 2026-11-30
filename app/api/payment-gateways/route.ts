@@ -28,6 +28,10 @@ export async function GET(request: NextRequest) {
       if (data.isActive === false) return list;
 
       const type = String(data.type || '').toUpperCase();
+      if (type === 'PORTPOS') {
+        if (data.isActive === true && typeof data.credentialsEncrypted === 'string') list.push({ id: payment.id, paymentGatewayData: { type: 'PORTPOS', sandbox: data.sandbox !== false } });
+        return list;
+      }
       if (type === 'AIBL_WALLET') {
         if (data.isActive === true) list.push({ id: payment.id, paymentGatewayData: { type: 'AIBL_WALLET', environment: 'uat' } });
         return list;

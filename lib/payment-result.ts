@@ -44,7 +44,7 @@ export async function readPaymentResult() {
         Vat_total: true, shipping_cost: true, orderItems: { select: { productId: true, variantId: true, quantity: true,
           price: true, currency: true, product: { select: { id: true, name: true } } } } } },
     } });
-    if (!payment?.order || !["EPS", "SSLCOMMERZ", "AIBL_WALLET"].includes(payment.provider || "")) return unknown;
+    if (!payment?.order || !["EPS", "SSLCOMMERZ", "AIBL_WALLET", "PORTPOS"].includes(payment.provider || "")) return unknown;
     const success = payment.status === "CAPTURED" && payment.order.paymentStatus === "PAID" &&
       payment.currency === payment.order.currency && payment.amount?.equals(payment.order.grand_total) === true;
     return { success, status: success ? "success" : payment.status === "VOIDED" ? "cancelled" : payment.status === "FAILED" ? "failed" : "pending",

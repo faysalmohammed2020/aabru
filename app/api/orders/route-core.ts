@@ -33,6 +33,10 @@ import {
 import { rateLimitRequest } from "@/lib/request-security";
 import { EpsError, epsConfig, epsGatewayId, epsPublicOrigin, findEpsGateway } from "@/lib/eps";
 import { aiblWalletGatewayId } from "@/lib/aibl-wallet-settings";
+import { portposGatewayId } from "@/lib/portpos-settings";
+import { findPortposGateway, portposPublicOrigin, PortposError } from "@/lib/portpos";
+import { validatePortposBilling, portposMoney } from "@/lib/portpos-core";
+import { attachPortposPending } from "@/lib/portpos-http";
 import { aiblWalletConfig, aiblWalletPublicOrigin, findAiblWalletGateway, AiblWalletError } from "@/lib/aibl-wallet";
 import { attachAiblPending } from "@/lib/aibl-wallet-http";
 import { revalidateStorefrontCatalog } from "@/lib/storefront-catalog-cache";
@@ -107,7 +111,7 @@ function buildOrderSuccessResponse({
 }) {
   const customerOrder = redactCustomerOrder(order);
   const response = NextResponse.json(
-    (isSSLCOMMERZ || epsGatewayId(order.payment_method) !== null || aiblWalletGatewayId(order.payment_method) !== null)
+    (isSSLCOMMERZ || epsGatewayId(order.payment_method) !== null || aiblWalletGatewayId(order.payment_method) !== null || portposGatewayId(order.payment_method) !== null)
       ? { ...customerOrder, paymentInitToken: createPaymentInitToken(order.id, aiblWalletGatewayId(order.payment_method) ? 24 * 60 * 60000 : undefined) }
       : customerOrder,
     {
@@ -116,6 +120,7 @@ function buildOrderSuccessResponse({
     },
   );
   if (aiblWalletGatewayId(order.payment_method) !== null) attachAiblPending(response, order.id);
+  if (portposGatewayId(order.payment_method) !== null) attachPortposPending(response, order.id);
   if (partnerAttributionCookieValue) {
     response.cookies.set(
       PARTNER_ATTRIBUTION_COOKIE,
@@ -379,9 +384,11 @@ export async function POST(
     const isSSLCOMMERZ = /^SSLCOMMERZ:\d+$/i.test(paymentMethod);
     const isEPS = epsGatewayId(paymentMethod) !== null;
     const isAiblWallet = aiblWalletGatewayId(paymentMethod) !== null;
-    const isOnlinePayment = isSSLCOMMERZ || isEPS || isAiblWallet;
+    const isPortpos = portposGatewayId(paymentMethod) !== null;
+    const isOnlinePayment = isSSLCOMMERZ || isEPS || isAiblWallet || isPortpos;
     const isManualPayment = !isCOD && !isOnlinePayment;
     const epsPostcode = typeof body.epsPostcode === "string" ? body.epsPostcode.trim() : "";
+    const portposPostcode = typeof body.portposPostcode === "string" ? body.portposPostcode.trim() : "";
     if (isEPS && (!epsPostcode || epsPostcode.length > 20 || typeof email !== "string" || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))) {
       return NextResponse.json({ error: "EPS requires a valid email and postcode" }, { status: 400 });
     }
@@ -445,7 +452,7 @@ export async function POST(
       country,
       district,
       area,
-      addressDetails: isEPS ? JSON.stringify([address_details, epsPostcode]) : address_details,
+      addressDetails: isEPS || isPortpos ? JSON.stringify([address_details, isPortpos ? portposPostcode : epsPostcode]) : address_details,
       paymentMethod,
       items: normalizedItems,
       transactionId: isManualPayment ? transactionId : null,
@@ -476,6 +483,14 @@ export async function POST(
         });
     }
 
+    if (isPortpos) {
+      if (!userId) return NextResponse.json({ error: "Please sign in to pay with PortPos" }, { status: 401 });
+      if (!await findPortposGateway(portposGatewayId(paymentMethod))) return NextResponse.json({ error: "Selected PortPos gateway is unavailable" }, { status: 400 });
+      portposPublicOrigin();
+      if (!isPaymentInitSigningConfigured()) throw new PortposError("PortPos callback signing is not configured", 503);
+      validatePortposBilling({ name: String(name), email: typeof email === "string" ? email : null,
+        phone_number: String(phone_number), country: String(country), district: String(district), area: String(area), address_details: String(address_details) }, portposPostcode);
+    }
     if (isAiblWallet) {
       if (!await findAiblWalletGateway(aiblWalletGatewayId(paymentMethod))) return NextResponse.json({ error: "Selected AIBL Wallet gateway is unavailable" }, { status: 400 });
       aiblWalletConfig(); aiblWalletPublicOrigin();
@@ -778,6 +793,7 @@ export async function POST(
           (subtotal + shipping_cost + tax_charge_total - discount_total) * 100,
         ) / 100,
       );
+      if (isPortpos && !portposMoney(grand_total.toFixed(2))) throw new PortposError("Order amount is outside PortPos limits", 400);
       const orderRecord = await tx.order.create({
         data: {
           userId: userId ?? null,
@@ -799,12 +815,12 @@ export async function POST(
           taxSnapshot: taxQuote,
           status: "PENDING",
           paymentStatus: "UNPAID",
-          transactionId: isEPS || isAiblWallet ? null : (transactionId ?? null),
+          transactionId: isEPS || isAiblWallet || isPortpos ? null : (transactionId ?? null),
           termsAcceptedAt: legalConsentAcceptedAt,
           privacyPolicyAcceptedAt: legalConsentAcceptedAt,
           image: isManualPayment ? (image ?? null) : null,
           couponId: couponResult?.coupon.id ?? null,
-          commercialContext: { ...orderIdempotencyCommercialContext(idempotency), ...(isEPS ? { epsPostcode } : {}) },
+          commercialContext: { ...orderIdempotencyCommercialContext(idempotency), ...(isEPS ? { epsPostcode } : {}), ...(isPortpos ? { portposPostcode } : {}) },
           fulfillmentWarehouseId,
         },
       });
@@ -881,8 +897,8 @@ export async function POST(
             bundleId: item.productId,
             warehouseId: item.bundleWarehouseId,
             quantity: item.quantity,
-            reason: `Order #${o.id} ${isAiblWallet ? "AIBL Wallet" : isEPS ? "EPS" : "SSLCommerz"} preassembled bundle reservation`,
-            expiresAt: isEPS || isAiblWallet ? null : new Date(Date.now() + 45 * 60 * 1000),
+            reason: `Order #${o.id} ${isPortpos ? "PortPos" : isAiblWallet ? "AIBL Wallet" : isEPS ? "EPS" : "SSLCommerz"} preassembled bundle reservation`,
+            expiresAt: isEPS || isAiblWallet || isPortpos ? null : new Date(Date.now() + 45 * 60 * 1000),
           });
         } else {
           await deductPreassembledBundleInventory({
@@ -905,8 +921,8 @@ export async function POST(
             orderId: o.id,
             userId: userId ?? null,
             quantity: item.quantity,
-            reason: `Order #${o.id} ${isAiblWallet ? "AIBL Wallet" : isEPS ? "EPS" : "SSLCommerz"} reservation`,
-            expiresAt: isEPS || isAiblWallet ? null : new Date(Date.now() + 45 * 60 * 1000),
+            reason: `Order #${o.id} ${isPortpos ? "PortPos" : isAiblWallet ? "AIBL Wallet" : isEPS ? "EPS" : "SSLCommerz"} reservation`,
+            expiresAt: isEPS || isAiblWallet || isPortpos ? null : new Date(Date.now() + 45 * 60 * 1000),
             warehouseId: fulfillmentWarehouseId,
           });
         else
@@ -985,7 +1001,7 @@ export async function POST(
       replayed: transactionResult.replayed,
     });
   } catch (error: any) {
-    if (error instanceof EpsError || error instanceof AiblWalletError) {
+    if (error instanceof EpsError || error instanceof AiblWalletError || error instanceof PortposError) {
       console.error("Order payment validation failed:", error.message);
       return NextResponse.json({
         error: error.status === 503
